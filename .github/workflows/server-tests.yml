@@ -84,6 +84,10 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes mariadb-client
+          # The Ubuntu client requires TLS by default. The MariaDB 10.6 service
+          # used for Frappe v14/v15 has none, and Frappe shells out to this
+          # client when it creates the site, so set it for every call.
+          printf '[client]\nskip-ssl\n' > ~/.my.cnf
 
       - name: Initialize bench
         run: |
@@ -122,4 +126,3 @@ jobs:
         run: |
           bench --site test_site set-config allow_tests true
           bench --site test_site run-tests --app pos_prime
-
