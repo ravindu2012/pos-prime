@@ -26,7 +26,7 @@ from pos_prime.api._utils import (
 )
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def create_pos_invoice(
     customer,
     pos_profile,

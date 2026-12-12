@@ -231,7 +231,7 @@ def check_opening_entry(user=""):
     return entries
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def create_opening_entry(pos_profile, company, balance_details):
     """Create a new POS Opening Entry."""
     validate_pos_access(
@@ -399,7 +399,7 @@ def get_opening_entry_detail(entry_name):
     }
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def close_shift(opening_entry, closing_amounts=None):
     """Create a POS Closing Entry using ERPNext's built-in logic.
 

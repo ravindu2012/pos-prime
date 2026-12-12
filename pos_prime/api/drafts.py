@@ -27,7 +27,7 @@ from pos_prime.api._utils import (
 )
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def save_draft_invoice(
     customer,
     pos_profile,
@@ -263,7 +263,7 @@ def load_draft_invoice(invoice_name):
     return format_invoice_response(invoice)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def delete_draft_invoice(invoice_name):
     """Delete a draft POS Invoice."""
     invoice = frappe.get_doc("POS Invoice", invoice_name)
@@ -276,7 +276,7 @@ def delete_draft_invoice(invoice_name):
     return {"success": True}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def update_and_submit_draft(
     invoice_name,
     customer,

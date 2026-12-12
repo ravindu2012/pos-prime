@@ -3,7 +3,7 @@
 
 import frappe
 from frappe import _
-from frappe.utils import flt
+from frappe.utils import add_to_date, escape_html, flt, now_datetime, validate_email_address
 import json
 
 from pos_prime.api._utils import (
@@ -483,7 +483,7 @@ def get_order_detail(invoice_name):
         frappe.throw(_("Failed to fetch order detail: {0}").format(str(e)))
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def create_return_invoice(source_invoice):
     """Create a return POS Invoice from an existing one using ERPNext's built-in method."""
     try:
@@ -526,7 +526,7 @@ def create_return_invoice(source_invoice):
         frappe.throw(_("Failed to create return invoice: {0}").format(str(e)))
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def submit_return_invoice(invoice_name, items, payments):
     """Adjust return items and submit."""
     try:
@@ -577,7 +577,7 @@ def submit_return_invoice(invoice_name, items, payments):
         frappe.throw(_("Failed to submit return invoice: {0}").format(str(e)))
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def discard_return_invoice(invoice_name):
     """Delete an unsubmitted linked-return draft when its dialog is abandoned."""
     if not isinstance(invoice_name, str) or not invoice_name.strip():
@@ -600,19 +600,73 @@ def discard_return_invoice(invoice_name):
     return {"discarded": True}
 
 
-@frappe.whitelist()
+RECEIPT_EMAILS_PER_USER_PER_HOUR = 60
+RECEIPT_MESSAGE_MAX_LENGTH = 1000
+
+
+def _clean_receipt_recipient(recipient):
+    """Return a single valid recipient address or raise."""
+    recipient = (recipient or "").strip()
+    if not recipient:
+        frappe.throw(_("Recipient email is required"))
+    if any(separator in recipient for separator in (",", ";", "\n", "\r")):
+        frappe.throw(_("Send the receipt to one email address at a time."))
+    if not validate_email_address(recipient):
+        frappe.throw(_("{0} is not a valid email address.").format(escape_html(recipient)))
+    return recipient
+
+
+def _clean_receipt_message(content):
+    """Return the cashier's note as escaped HTML, or the default message."""
+    content = (content or "").strip()
+    if not content:
+        return _("Please find your invoice attached.")
+    if len(content) > RECEIPT_MESSAGE_MAX_LENGTH:
+        frappe.throw(
+            _("The message can be at most {0} characters.").format(RECEIPT_MESSAGE_MAX_LENGTH)
+        )
+    return escape_html(content).replace("\r\n", "\n").replace("\n", "<br>")
+
+
+def _check_receipt_email_rate():
+    """Limit how many receipts one user can email per hour.
+
+    Counted from the Email Queue so the limit works the same on every
+    supported Frappe version and is per user, not per shop IP address.
+    """
+    sent_last_hour = frappe.db.count(
+        "Email Queue",
+        {
+            "owner": frappe.session.user,
+            "reference_doctype": "POS Invoice",
+            "creation": (">", add_to_date(now_datetime(), hours=-1)),
+        },
+    )
+    if sent_last_hour >= RECEIPT_EMAILS_PER_USER_PER_HOUR:
+        frappe.throw(
+            _("Too many receipt emails in the last hour. Please try again later."),
+            frappe.RateLimitExceededError,
+        )
+
+
+@frappe.whitelist(methods=["POST"])
 def email_invoice(invoice_name, recipient, content=""):
     """Email a POS Invoice receipt as PDF to the given recipient."""
+    if not invoice_name or not frappe.db.exists("POS Invoice", invoice_name):
+        frappe.throw(_("Invoice {0} does not exist").format(invoice_name))
+
     if not frappe.has_permission("POS Invoice", "read", invoice_name):
         frappe.throw(
             _("You do not have permission to view this invoice."),
             frappe.PermissionError,
         )
 
-    if not recipient or not recipient.strip():
-        frappe.throw(_("Recipient email is required"))
-
     invoice = frappe.get_doc("POS Invoice", invoice_name)
+    validate_pos_access(invoice.pos_profile)
+
+    recipient = _clean_receipt_recipient(recipient)
+    message = _clean_receipt_message(content)
+    _check_receipt_email_rate()
 
     # Determine print format from POS Profile or fallback
     print_format = None
@@ -621,24 +675,23 @@ def email_invoice(invoice_name, recipient, content=""):
     if not print_format:
         print_format = frappe.db.get_single_value("Print Settings", "print_format") or "Standard"
 
-    subject = _("Invoice {0}").format(invoice_name)
-    message = content.strip() if content and content.strip() else _("Please find your invoice attached.")
+    subject = _("Invoice {0}").format(invoice.name)
 
-    attachments = [frappe.attach_print("POS Invoice", invoice_name, print_format=print_format)]
+    attachments = [frappe.attach_print("POS Invoice", invoice.name, print_format=print_format)]
 
     frappe.sendmail(
-        recipients=[recipient.strip()],
+        recipients=[recipient],
         subject=subject,
         message=message,
         reference_doctype="POS Invoice",
-        reference_name=invoice_name,
+        reference_name=invoice.name,
         attachments=attachments,
     )
 
-    return {"success": True, "message": _("Email sent to {0}").format(recipient.strip())}
+    return {"success": True, "message": _("Email sent to {0}").format(recipient)}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def create_manual_return(customer, pos_profile, items, mode_of_payment):
     """Create and submit a return POS Invoice from manually entered items.
 
