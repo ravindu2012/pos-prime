@@ -17,13 +17,20 @@ export class POSPage {
       this.page.getByText('Opening Entry')
     ).or(
       this.page.getByText('POS Opening Entry')
+    ).or(
+      this.page.getByText('Open POS Shift')
     ).first().waitFor({ state: 'visible', timeout: 20_000 })
   }
 
   // ── Opening Entry ──────────────────────────────────────────────────────
 
   async hasOpeningEntry(): Promise<boolean> {
-    return this.page.locator('text=Opening Entry').isVisible({ timeout: 3000 }).catch(() => false)
+    return this.page
+      .locator('text=Opening Entry')
+      .or(this.page.getByText('Open POS Shift'))
+      .first()
+      .isVisible({ timeout: 3000 })
+      .catch(() => false)
   }
 
   async fillOpeningEntry(posProfile: string, amounts: Record<string, number> = {}) {
@@ -43,7 +50,7 @@ export class POSPage {
     }
 
     // Submit opening entry
-    await this.page.locator('button:has-text("Open POS"), button:has-text("Submit"), button:has-text("Open Session")').first().click()
+    await this.page.locator('button:has-text("Open Shift"), button:has-text("Open POS"), button:has-text("Submit"), button:has-text("Open Session")').first().click()
     await this.page.waitForTimeout(2000)
   }
 
