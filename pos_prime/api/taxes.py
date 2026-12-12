@@ -188,12 +188,14 @@ def calculate_taxes(
 
 
 @frappe.whitelist()
-def validate_coupon_code(coupon_code, customer=None):
+def validate_coupon_code(coupon_code, customer=None, pos_profile=None):
     """Validate a coupon code and return its details if valid.
 
     Matches against the `coupon_code` field (the code the user enters),
     not the document `name` (which is based on `coupon_name`).
     """
+    validate_pos_access(pos_profile or None)
+
     if not coupon_code:
         frappe.throw(_("Coupon code is required"))
 
