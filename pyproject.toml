@@ -1,9 +1,9 @@
 [project]
 name = "pos_prime"
 authors = [
-    { name = "Ravindu Gajanayaka", email = "ravindu@example.com"}
+    { name = "Ravindu Gajanayaka", email = "ravindu2012@users.noreply.github.com"}
 ]
-description = "Custom POS App for ERPNext"
+description = "Modern Point of Sale for ERPNext"
 requires-python = ">=3.10"
 readme = "README.md"
 dynamic = ["version"]

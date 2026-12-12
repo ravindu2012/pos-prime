@@ -4,8 +4,8 @@
 app_name = "pos_prime"
 app_title = "POS Prime"
 app_publisher = "Ravindu Gajanayaka"
-app_description = "Custom POS App for ERPNext"
-app_email = "ravindu@example.com"
+app_description = "Modern Point of Sale for ERPNext"
+app_email = "ravindu2012@users.noreply.github.com"
 app_license = "GNU General Public License (v3)"
 
 required_apps = ["erpnext"]
