@@ -120,7 +120,7 @@ function newOrder() {
 
 <template>
   <Teleport to="body">
-    <div v-if="invoice" class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" :aria-label="__('Receipt')">
+    <div v-if="invoice" class="pos-portal fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" :aria-label="__('Receipt')">
       <div class="absolute inset-0 bg-black/40 backdrop-blur-sm no-print" />
       <div class="relative bg-white dark:bg-gray-900 w-full sm:rounded-2xl sm:shadow-2xl dark:sm:shadow-black/30 sm:max-w-sm max-h-[100dvh] sm:max-h-[90vh] flex flex-col overflow-hidden rounded-t-2xl animate-slide-up sm:animate-scale-in">
 

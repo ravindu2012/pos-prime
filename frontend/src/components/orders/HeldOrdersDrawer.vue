@@ -43,7 +43,7 @@ async function confirmDelete() {
 
 <template>
   <Teleport to="body">
-    <div class="fixed inset-0 z-50 flex" role="dialog" aria-modal="true" :aria-label="__('Held Orders')" @keydown.escape="emit('close')">
+    <div class="pos-portal fixed inset-0 z-50 flex" role="dialog" aria-modal="true" :aria-label="__('Held Orders')" @keydown.escape="emit('close')">
       <!-- Backdrop -->
       <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" @click="emit('close')" />
 

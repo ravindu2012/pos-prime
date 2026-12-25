@@ -73,7 +73,7 @@ function clear() {
       type="text"
       :placeholder="__('Search items... (F1 or /)')"
       aria-label="Search items"
-      class="flex-1 bg-transparent pl-2 pr-2 py-2 text-sm text-gray-900 dark:text-gray-100 focus:outline-none placeholder-gray-400 dark:placeholder-gray-500"
+      class="min-w-0 flex-1 border-0 shadow-none bg-transparent pl-2 pr-2 py-2 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-0 focus:bg-transparent focus:shadow-none focus-visible:outline-none placeholder-gray-400 dark:placeholder-gray-500"
     />
     <div class="flex items-center gap-0.5 mr-1.5">
       <button

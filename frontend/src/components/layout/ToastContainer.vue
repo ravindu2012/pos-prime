@@ -10,7 +10,7 @@ const { toasts } = useToast()
 
 <template>
   <Teleport to="body">
-    <div class="fixed top-4 right-4 z-[100] space-y-2 pointer-events-none">
+    <div class="pos-portal fixed top-4 right-4 z-[100] space-y-2 pointer-events-none">
       <TransitionGroup name="toast">
         <div
           v-for="t in toasts"

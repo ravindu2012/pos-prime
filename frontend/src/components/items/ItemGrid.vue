@@ -62,8 +62,8 @@ onUnmounted(() => {
 
 function updateColumnCount() {
   const width = scrollContainer.value?.clientWidth || window.innerWidth
-  if (width < 640) columnCount.value = 2
-  else if (width < 768) columnCount.value = 3
+  if (width < 400) columnCount.value = 2
+  else if (width < 640) columnCount.value = 3
   else columnCount.value = 4
 }
 
@@ -82,7 +82,7 @@ const virtualizer = useVirtualizer(
   computed(() => ({
     count: rows.value.length,
     getScrollElement: () => scrollContainer.value,
-    estimateSize: () => settingsStore.hideImages ? 70 : (isDeskMode.value ? 185 : 200),
+    estimateSize: () => settingsStore.hideImages ? 88 : 184,
     overscan: 5,
   }))
 )

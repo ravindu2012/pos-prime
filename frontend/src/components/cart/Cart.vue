@@ -169,11 +169,11 @@ const emit = defineEmits<{
     <!-- Cart label + column headers (ERPNext-style) -->
     <div class="px-3 pt-2 pb-1.5">
       <div class="text-sm font-bold text-gray-900 dark:text-gray-100 mb-1.5">{{ __('Cart') }}</div>
-      <div v-if="cartStore.items.length > 0" class="flex items-center text-[11px] font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wider">
+      <div v-if="cartStore.items.length > 0" class="flex items-center gap-2 px-1 text-xs font-medium text-gray-400 dark:text-gray-500">
         <span class="flex-1">{{ __('Item') }}</span>
-        <span class="w-[88px] text-center">{{ __('Qty') }}</span>
+        <span class="w-[104px] text-center">{{ __('Qty') }}</span>
         <span class="w-[72px] text-right">{{ __('Amount') }}</span>
-        <span class="w-7" />
+        <span class="w-8" />
       </div>
     </div>
 
@@ -181,7 +181,7 @@ const emit = defineEmits<{
     <div ref="cartScrollContainer" class="flex-1 overflow-y-auto px-2 py-1">
       <div
         v-if="cartStore.items.length === 0"
-        class="flex flex-col items-center justify-center h-full rounded-lg bg-gray-100 dark:bg-gray-800"
+        class="flex flex-col items-center justify-center h-full"
       >
         <ShoppingCart :size="28" class="text-gray-300 dark:text-gray-600 mb-2" />
         <span class="text-sm font-medium text-gray-400 dark:text-gray-500">{{ __('No items in cart') }}</span>
@@ -208,7 +208,7 @@ const emit = defineEmits<{
             v-for="mode in availableNumPadModes"
             :key="mode"
             @click="switchNumPadMode(mode)"
-            class="flex-1 py-1.5 text-[10px] font-bold rounded-lg transition-all duration-150 uppercase tracking-wider"
+            class="flex-1 py-2 text-xs font-semibold rounded-lg transition-all duration-150"
             :class="numPadMode === mode
               ? 'bg-blue-600 text-white shadow-sm'
               : 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'"
@@ -233,7 +233,7 @@ const emit = defineEmits<{
             v-for="mode in availableNumPadModes"
             :key="mode"
             @click="() => { switchNumPadMode(mode); const item = cartStore.items[cartStore.selectedItemIndex!]; if (item) keyboardInput = String(mode === 'qty' ? item.qty : mode === 'discount' ? item.discount_percentage : mode === 'discountAmt' ? item.discount_amount : item.rate) }"
-            class="flex-1 py-1.5 text-[10px] font-bold rounded-lg transition-all duration-150 uppercase tracking-wider"
+            class="flex-1 py-2 text-xs font-semibold rounded-lg transition-all duration-150"
             :class="numPadMode === mode
               ? 'bg-blue-600 text-white shadow-sm'
               : 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'"
@@ -293,7 +293,7 @@ const emit = defineEmits<{
           :disabled="cartStore.items.length === 0 || !customerStore.customer || cartStore.taxCalculating || cartStore.taxCalculationPending"
           class="checkout-btn flex-1 py-2.5 rounded-lg text-sm font-bold transition-all duration-200 flex items-center justify-center gap-2 text-white disabled:cursor-not-allowed"
           :class="cartStore.items.length > 0 && customerStore.customer && !cartStore.taxCalculating && !cartStore.taxCalculationPending
-            ? 'bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600'
+            ? 'bg-blue-600 hover:bg-blue-700'
             : 'bg-blue-300 dark:bg-blue-800 opacity-70'"
         >
           <CreditCard :size="16" />

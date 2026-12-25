@@ -56,12 +56,12 @@ function removeCoupon() {
 <template>
   <div>
     <!-- Applied coupon -->
-    <div v-if="cartStore.couponCode" class="flex items-center gap-2 bg-purple-50 dark:bg-purple-900/20 border border-purple-100 dark:border-purple-800 rounded-lg px-3 py-2">
-      <div class="w-5 h-5 bg-purple-100 dark:bg-purple-900/40 rounded flex items-center justify-center shrink-0">
-        <Tag :size="10" class="text-purple-600 dark:text-purple-400" />
+    <div v-if="cartStore.couponCode" class="flex items-center gap-2 bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800 rounded-lg px-3 py-2">
+      <div class="w-5 h-5 bg-blue-100 dark:bg-blue-900/40 rounded flex items-center justify-center shrink-0">
+        <Tag :size="10" class="text-blue-600 dark:text-blue-400" />
       </div>
-      <span class="text-xs font-bold text-purple-700 dark:text-purple-300 flex-1">{{ displayCode || cartStore.couponCode }}</span>
-      <button @click="removeCoupon" class="w-5 h-5 rounded flex items-center justify-center text-purple-400 dark:text-purple-500 hover:text-purple-600 dark:hover:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-900/40 transition-colors">
+      <span class="text-xs font-bold text-blue-700 dark:text-blue-300 flex-1">{{ displayCode || cartStore.couponCode }}</span>
+      <button @click="removeCoupon" class="w-5 h-5 rounded flex items-center justify-center text-blue-400 dark:text-blue-500 hover:text-blue-600 dark:hover:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/40 transition-colors">
         <X :size="12" />
       </button>
     </div>
@@ -74,14 +74,14 @@ function removeCoupon() {
           v-model="input"
           type="text"
           :placeholder="__('Coupon code...')"
-          class="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 hover:bg-white dark:hover:bg-gray-700 focus:bg-white dark:focus:bg-gray-700 text-gray-900 dark:text-gray-100 pl-7 pr-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-purple-400 focus:border-purple-400 transition-all duration-200 placeholder-gray-400 dark:placeholder-gray-500"
+          class="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 hover:bg-white dark:hover:bg-gray-700 focus:bg-white dark:focus:bg-gray-700 text-gray-900 dark:text-gray-100 pl-7 pr-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all duration-200 placeholder-gray-400 dark:placeholder-gray-500"
           @keydown.enter="applyCoupon"
         />
       </div>
       <button
         @click="applyCoupon"
         :disabled="!input.trim() || applying"
-        class="px-3 py-1.5 bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400 rounded-lg text-xs font-bold hover:bg-purple-100 dark:hover:bg-purple-900/40 disabled:opacity-40 transition-all duration-150 flex items-center gap-1 active:scale-95"
+        class="px-3 py-1.5 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-lg text-xs font-bold hover:bg-blue-100 dark:hover:bg-blue-900/40 disabled:opacity-40 transition-all duration-150 flex items-center gap-1 active:scale-95"
       >
         <Loader2 v-if="applying" :size="10" class="animate-spin" />
         <Check v-else :size="10" />

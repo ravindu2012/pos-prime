@@ -77,7 +77,7 @@ function onBackdropClick(e: MouseEvent) {
   <Teleport to="body">
     <div
       v-if="show"
-      class="fixed inset-0 z-[9999] flex items-center justify-center p-4"
+      class="pos-portal fixed inset-0 z-[9999] flex items-center justify-center p-4"
       role="dialog" aria-modal="true" :aria-label="__('Cash Denomination Count')"
       @click="onBackdropClick" @keydown.escape="close"
     >
