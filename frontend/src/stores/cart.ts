@@ -96,6 +96,7 @@ export const useCartStore = defineStore('cart', () => {
     validateStock = true,
     options: {
       uom?: string
+      rate?: number
       conversionFactor?: number
       batchNo?: string | null
       serialNo?: string | null
@@ -143,6 +144,7 @@ export const useCartStore = defineStore('cart', () => {
     item: Item,
     options: {
       uom?: string
+      rate?: number
       conversionFactor?: number
       batchNo?: string | null
       serialNo?: string | null
@@ -151,9 +153,9 @@ export const useCartStore = defineStore('cart', () => {
     return {
       item_code: item.item_code,
       item_name: item.item_name,
-      rate: item.rate,
+      rate: options.rate ?? item.rate,
       qty: 1,
-      amount: item.rate,
+      amount: options.rate ?? item.rate,
       uom: options.uom || item.stock_uom,
       discount_percentage: 0,
       discount_amount: 0,
@@ -202,6 +204,8 @@ export const useCartStore = defineStore('cart', () => {
 
   function updateRate(index: number, rate: number) {
     items.value[index].rate = rate
+    // A typed rate must survive the server's price lookup.
+    items.value[index].manual_rate = true
     recalcItemAmount(index)
     debounceTaxCalculation()
   }
@@ -388,6 +392,7 @@ export const useCartStore = defineStore('cart', () => {
           item_tax_template: item.item_tax_template || '',
           margin_type: item.margin_type || '',
           margin_rate_or_amount: item.margin_rate_or_amount || 0,
+          manual_rate: item.manual_rate || undefined,
         })),
         additional_discount_percentage: additionalDiscountPercentage.value,
         discount_amount: additionalDiscountAmount.value,
@@ -404,6 +409,15 @@ export const useCartStore = defineStore('cart', () => {
       serverRoundedTotal.value = data.rounded_total
       serverRoundingAdjustment.value = data.rounding_adjustment || 0
       serverTotalTaxesAndCharges.value = data.total_taxes_and_charges || 0
+
+      // The server prices rows by date, customer and unit
+      for (const row of data.item_rates || []) {
+        const item = items.value[row.item_index]
+        if (item?.item_code === row.item_code && !item.manual_rate && item.rate !== row.rate) {
+          item.rate = row.rate
+          recalcItemAmount(row.item_index)
+        }
+      }
 
       // Apply pricing rule data to cart items
       applyPricingRuleData(data.pricing_rules || [], data.free_items || [])

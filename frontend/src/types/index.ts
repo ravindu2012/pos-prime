@@ -106,6 +106,8 @@ export interface CartItem {
   is_free_item?: boolean
   pricing_rules?: string | null
   price_list_rate?: number | null
+  // Rate typed by the cashier or kept from a held order
+  manual_rate?: boolean
 }
 
 export interface TaxRow {
