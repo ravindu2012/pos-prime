@@ -1,6 +1,7 @@
 # Copyright (c) 2026, Ravindu Gajanayaka
 # Licensed under GPLv3. See license.txt
 
+import erpnext
 import frappe
 from frappe import _
 from frappe.utils import add_to_date, escape_html, flt, now_datetime, validate_email_address
@@ -294,6 +295,11 @@ def _share_flat_discount(invoice, source, previous_returns):
     invoice.discount_amount = -flt(share, invoice.precision("discount_amount"))
 
 
+def _supports_partial_refund():
+    """ERPNext v14 rejects a POS return that pays back less than its total."""
+    return int(erpnext.__version__.split(".")[0]) >= 15
+
+
 def _get_return_refund(invoice, source, previous_returns):
     """Return the money to hand back, as a negative amount.
 
@@ -324,7 +330,15 @@ def _get_return_refund(invoice, source, previous_returns):
         received - refunded,
         settled - refunded - max(kept_value, 0),
     )
-    return -flt(max(refund, 0), invoice.precision("grand_total"))
+    refund = flt(max(refund, 0), invoice.precision("grand_total"))
+    if refund < return_total and not _supports_partial_refund():
+        frappe.throw(
+            _(
+                "Only {0} of this {1} return was paid, and this ERPNext version cannot refund less than "
+                "the returned value. Close the shift and return the Sales Invoice in ERPNext instead."
+            ).format(refund, return_total)
+        )
+    return -refund
 
 
 def _fit_draft_payments(invoice, refund):
