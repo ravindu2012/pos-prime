@@ -31,7 +31,7 @@ class TestSaleBasics(CounterTestCase):
 		# The cart falls back to grand_total when ERPNext sends a zero rounded total.
 		frappe.db.set_single_value("Global Defaults", "disable_rounded_total", 1)
 		totals = calculate_taxes(
-			self.profile.name, CUSTOMER, [{"item_code": ITEM, "qty": 1, "rate": 99.6}]
+			self.profile.name, CUSTOMER, [{"item_code": ITEM, "qty": 1, "rate": 99.6, "manual_rate": True}]
 		)
 		self.assertEqual(totals["rounded_total"], 0)
 		self.assertEqual(totals["grand_total"], 99.6)

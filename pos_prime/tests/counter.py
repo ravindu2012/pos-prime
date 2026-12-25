@@ -97,6 +97,7 @@ def ensure_item(item_code, rate, **values):
 				"price_list": "Standard Selling",
 				"price_list_rate": rate,
 				"selling": 1,
+				"valid_from": "2020-01-01",
 			}
 		)
 	return item_code

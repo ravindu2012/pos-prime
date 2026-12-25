@@ -96,9 +96,16 @@ watch(
       itemsStore.filteredItems.length === 1 &&
       itemsStore.searchTerm
     ) {
-      const err = cartStore.addItem(itemsStore.filteredItems[0], settingsStore.validateStockOnSave)
-      if (err) showStockError(err)
+      const item = itemsStore.filteredItems[0]
+      const term = itemsStore.searchTerm.trim()
       itemsStore.setSearchTerm('')
+      if (item.barcodes?.includes(term)) {
+        // A typed barcode can mean a box, same as a scanned one
+        handleBarcodeScan(term)
+        return
+      }
+      const err = cartStore.addItem(item, settingsStore.validateStockOnSave)
+      if (err) showStockError(err)
     }
   }
 )
@@ -180,6 +187,7 @@ async function handleBarcodeScan(barcode: string) {
     let targetIndex = -1
     const barcodeOptions = {
       uom: result.barcode_uom || undefined,
+      rate: result.barcode_uom ? result.rate : undefined,
       conversionFactor: result.barcode_conversion_factor || 1,
       batchNo: result.batch_no || null,
       serialNo: result.serial_no || null,

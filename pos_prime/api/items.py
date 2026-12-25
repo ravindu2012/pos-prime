@@ -2,6 +2,7 @@
 # Licensed under GPLv3. See license.txt
 
 import frappe
+from pos_prime.api._pricing import get_item_prices, pick_rate
 from pos_prime.api._utils import (
     get_bundle_availability,
     get_pos_reserved_qty,
@@ -129,18 +130,8 @@ def get_items(
     item_codes = [item.item_code for item in items]
 
     # ── Batch fetch prices ───────────────────────────────────────────
-    prices = {
-        r.item_code: r.price_list_rate
-        for r in frappe.get_all(
-            "Item Price",
-            filters={
-                "item_code": ["in", item_codes],
-                "price_list": price_list,
-                "selling": 1,
-            },
-            fields=["item_code", "price_list_rate"],
-        )
-    }
+    # Customer prices are applied later, when the cart has a customer.
+    prices = get_item_prices(item_codes, price_list)
 
     # ── Batch fetch stock ────────────────────────────────────────────
     if warehouse:
@@ -226,7 +217,7 @@ def get_items(
     # ── Assemble response ────────────────────────────────────────────
     currency = frappe.defaults.get_defaults().get("currency", "USD")
     for item in items:
-        item["rate"] = prices.get(item.item_code, 0)
+        item["rate"] = pick_rate(prices.get(item.item_code), item.stock_uom, item.stock_uom) or 0
         item["currency"] = currency
         item["barcodes"] = barcodes.get(item.item_code, [])
         item["barcode"] = item["barcodes"][0] if item["barcodes"] else None
@@ -390,12 +381,16 @@ def search_barcode(search_value, pos_profile=""):
             "POS Profile", pos_profile, "selling_price_list"
         ) or "Standard Selling"
 
-    rate = frappe.db.get_value(
-        "Item Price",
-        {"item_code": result["item_code"], "price_list": price_list, "selling": 1},
-        "price_list_rate",
+    # A box barcode returns the price of the box, not of one piece.
+    result["rate"] = (
+        pick_rate(
+            get_item_prices([result["item_code"]], price_list).get(result["item_code"]),
+            result.get("barcode_uom"),
+            result["stock_uom"],
+            result.get("barcode_conversion_factor"),
+        )
+        or 0
     )
-    result["rate"] = rate or 0
     result["currency"] = frappe.defaults.get_defaults().get("currency", "USD")
 
     # Fetch item_tax_template from Item Tax child table (same as get_items)
