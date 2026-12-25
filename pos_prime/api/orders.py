@@ -11,6 +11,7 @@ from pos_prime.api._utils import (
     build_item_dict,
     format_invoice_response,
     get_invoice_total,
+    validate_cashier_shift,
     validate_pos_access,
     validate_pos_document_access,
     validate_pos_payment_accounts,
@@ -730,6 +731,7 @@ def submit_return_invoice(invoice_name, items, payments):
         if not invoice.is_return or not invoice.return_against:
             frappe.throw(_("Invoice {0} is not a linked return draft.").format(invoice_name))
 
+        validate_cashier_shift(invoice.pos_profile)
         profile = frappe.get_doc("POS Profile", invoice.pos_profile)
         mode_of_payment = _get_allowed_return_payment(
             profile, _get_requested_payment_mode(payments)
@@ -888,6 +890,7 @@ def create_manual_return(customer, pos_profile, items, mode_of_payment):
         if not items:
             frappe.throw(_("At least one item is required for a return"))
 
+        validate_cashier_shift(pos_profile)
         profile = frappe.get_doc("POS Profile", pos_profile)
         mode_of_payment = _get_allowed_return_payment(profile, mode_of_payment)
 

@@ -8,6 +8,7 @@ import json
 from pos_prime.api._utils import (
     REQUEST_ID_FIELD,
     clean_request_id,
+    validate_cashier_shift,
     validate_pos_invoice_mode,
     apply_item_discount_policy,
     build_item_dict,
@@ -372,6 +373,7 @@ def update_and_submit_draft(
         frappe.throw(_("Invoice {0} is not a draft").format(invoice_name))
 
     validate_pos_invoice_mode()
+    validate_cashier_shift(invoice.pos_profile)
     invoice.set(REQUEST_ID_FIELD, request_id)
     invoice.customer = customer
 

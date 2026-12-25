@@ -15,6 +15,7 @@ from pos_prime.api._utils import (
     validate_pos_invoice_mode,
     set_invoice_optional_fields,
     format_invoice_response,
+    validate_cashier_shift,
     validate_pos_access,
     safe_float,
     get_product_bundle_items,
@@ -113,6 +114,7 @@ def create_pos_invoice(
 
     if not is_return:
         validate_pos_invoice_mode()
+    validate_cashier_shift(pos_profile)
 
     if isinstance(items, str):
         items = json.loads(items)

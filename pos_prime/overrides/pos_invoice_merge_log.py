@@ -17,9 +17,25 @@ class POSPrimePOSInvoiceMergeLog(POSInvoiceMergeLog):
 
     def merge_pos_invoice_into(self, invoice, data):
         invoice = super().merge_pos_invoice_into(invoice, data)
+        self._ensure_payment_row(invoice, data)
         self._canonicalize_payment_accounts(invoice)
         self._merge_store_credit_advances(invoice, data)
         return invoice
+
+    def _ensure_payment_row(self, invoice, source_invoices):
+        """Add the empty payment row ERPNext wants when no money was taken.
+
+        Bills settled only by store credit or loyalty points have no payment
+        rows after submit, and ERPNext rejects a POS sale without one.
+        """
+        if invoice.get("payments"):
+            return
+        profile = frappe.get_cached_doc("POS Profile", source_invoices[0].pos_profile)
+        mode = next(
+            (row.mode_of_payment for row in profile.payments if row.default),
+            profile.payments[0].mode_of_payment,
+        )
+        invoice.append("payments", {"mode_of_payment": mode, "amount": 0, "base_amount": 0})
 
     def _canonicalize_payment_accounts(self, invoice):
         """Replace historical payment accounts with the current company mapping."""
