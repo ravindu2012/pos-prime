@@ -426,7 +426,7 @@ const numpadKeys = ['1','2','3','4','5','6','7','8','9','.','0','DEL']
 <template>
   <Teleport to="body">
     <Transition name="payment-overlay">
-      <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" :aria-label="__('Payment')">
+      <div class="pos-portal fixed inset-0 z-50 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" :aria-label="__('Payment')">
         <!-- Backdrop -->
         <div
           class="absolute inset-0 bg-black/40 backdrop-blur-sm"

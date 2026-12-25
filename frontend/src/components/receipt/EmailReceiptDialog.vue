@@ -44,7 +44,7 @@ async function sendEmail() {
 
 <template>
   <Teleport to="body">
-    <div class="fixed inset-0 z-[60] flex items-center justify-center p-4" role="dialog" aria-modal="true" :aria-label="__('Email Receipt')" @keydown.escape="emit('close')">
+    <div class="pos-portal fixed inset-0 z-[60] flex items-center justify-center p-4" role="dialog" aria-modal="true" :aria-label="__('Email Receipt')" @keydown.escape="emit('close')">
       <div class="absolute inset-0 bg-black/30 dark:bg-black/50" @click="emit('close')" />
       <div class="relative bg-white dark:bg-gray-900 rounded-xl shadow-xl dark:shadow-black/30 w-full max-w-sm">
         <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">

@@ -267,7 +267,7 @@ function isExtraField(fieldname: string) {
       <Transition name="modal">
         <div
           v-if="showQuickEntry"
-          class="fixed inset-0 z-50 flex items-center justify-center"
+          class="pos-portal fixed inset-0 z-50 flex items-center justify-center"
           @keydown.escape="closeQuickEntry"
         >
           <div class="absolute inset-0 bg-black/30 dark:bg-black/50" @click="closeQuickEntry" />

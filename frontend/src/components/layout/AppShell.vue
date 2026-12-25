@@ -154,11 +154,11 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div :class="['flex overflow-hidden bg-gray-50 dark:bg-gray-900', isDeskMode ? 'h-full' : 'h-screen']">
+  <div :class="['flex overflow-hidden bg-gray-100 dark:bg-gray-950', isDeskMode ? 'h-full' : 'h-screen']">
     <!-- Desktop Sidebar -->
     <aside
       class="hidden lg:flex flex-col items-center bg-white dark:bg-gray-900 border-e border-gray-100 dark:border-gray-800"
-      :class="isDeskMode ? 'lg:w-[60px] py-1.5 gap-1' : 'lg:w-[68px] py-3 gap-1.5'"
+      :class="isDeskMode ? 'lg:w-[68px] py-1.5 gap-1' : 'lg:w-[72px] py-3 gap-1.5'"
     >
       <!-- Company Logo (hidden in desk mode — ERPNext navbar has it) -->
       <button v-if="!isDeskMode" @click="goToDesk" class="mb-3 cursor-pointer" :title="`Back to ${sessionStore.company || 'Desk'}`">
@@ -168,7 +168,7 @@ const emit = defineEmits<{
           :alt="sessionStore.company"
           class="w-9 h-9 rounded-xl object-contain"
         />
-        <div v-else class="w-9 h-9 bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl flex items-center justify-center shadow-sm shadow-blue-600/20">
+        <div v-else class="w-9 h-9 bg-blue-600 rounded-xl flex items-center justify-center shadow-sm shadow-blue-600/20">
           <span class="text-white font-bold text-sm">{{ companyAbbr }}</span>
         </div>
       </button>
@@ -181,9 +181,9 @@ const emit = defineEmits<{
         :aria-label="item.name"
         class="relative flex flex-col items-center justify-center rounded-xl transition-all duration-150"
         :class="[
-          isDeskMode ? 'w-11 h-11' : 'w-12 h-12',
+          isDeskMode ? 'w-14 h-12' : 'w-14 h-[52px]',
           currentRouteName === item.routeName
-            ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 shadow-sm shadow-blue-100 dark:shadow-blue-900/20'
+            ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400'
             : 'text-gray-400 dark:text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800 hover:text-gray-600 dark:hover:text-gray-300'
         ]"
       >
@@ -196,7 +196,7 @@ const emit = defineEmits<{
         @click="emit('toggleHeldOrders')"
         aria-label="Held Orders"
         class="relative flex flex-col items-center justify-center rounded-xl text-gray-400 dark:text-gray-500 hover:bg-amber-50 dark:hover:bg-amber-900/20 hover:text-amber-600 dark:hover:text-amber-400 transition-all duration-150"
-        :class="isDeskMode ? 'w-11 h-11' : 'w-12 h-12'"
+        :class="isDeskMode ? 'w-14 h-12' : 'w-14 h-[52px]'"
       >
         <PauseCircle :size="isDeskMode ? 18 : 20" />
         <span class="text-[10px] mt-0.5 font-semibold leading-none">{{ __('Held') }}</span>
@@ -213,7 +213,7 @@ const emit = defineEmits<{
         @click="emit('toggleReturn')"
         aria-label="Return"
         class="flex flex-col items-center justify-center rounded-xl text-gray-400 dark:text-gray-500 hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-500 dark:hover:text-red-400 transition-all duration-150"
-        :class="isDeskMode ? 'w-11 h-11' : 'w-12 h-12'"
+        :class="isDeskMode ? 'w-14 h-12' : 'w-14 h-[52px]'"
       >
         <RotateCcw :size="isDeskMode ? 18 : 20" />
         <span class="text-[10px] mt-0.5 font-semibold leading-none">{{ __('Return') }}</span>
@@ -224,10 +224,10 @@ const emit = defineEmits<{
         <button
           @click="showDisplayPopover = !showDisplayPopover"
           aria-label="Customer Display"
-          class="flex flex-col items-center justify-center rounded-xl text-gray-400 dark:text-gray-500 hover:bg-purple-50 dark:hover:bg-purple-900/20 hover:text-purple-500 dark:hover:text-purple-400 transition-all duration-150"
+          class="flex flex-col items-center justify-center rounded-xl text-gray-400 dark:text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800 hover:text-gray-600 dark:hover:text-gray-300 transition-all duration-150"
           :class="[
-            isDeskMode ? 'w-11 h-11' : 'w-12 h-12',
-            showDisplayPopover ? 'bg-purple-50 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400' : ''
+            isDeskMode ? 'w-14 h-12' : 'w-14 h-[52px]',
+            showDisplayPopover ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400' : ''
           ]"
         >
           <Monitor :size="isDeskMode ? 18 : 20" />
@@ -257,7 +257,7 @@ const emit = defineEmits<{
         @click="toggleFullscreen"
         :aria-label="isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'"
         class="flex flex-col items-center justify-center rounded-xl text-gray-400 dark:text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800 hover:text-gray-600 dark:hover:text-gray-300 transition-all duration-150 mb-0.5"
-        :class="isDeskMode ? 'w-11 h-11' : 'w-12 h-12'"
+        :class="isDeskMode ? 'w-14 h-12' : 'w-14 h-[52px]'"
       >
         <Minimize v-if="isFullscreen" :size="isDeskMode ? 18 : 20" />
         <Maximize v-else :size="isDeskMode ? 18 : 20" />
@@ -284,7 +284,7 @@ const emit = defineEmits<{
         @click="closeShift"
         aria-label="Close Shift"
         class="flex flex-col items-center justify-center rounded-xl text-gray-400 dark:text-gray-500 hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-500 dark:hover:text-red-400 transition-all duration-150"
-        :class="isDeskMode ? 'w-11 h-11' : 'w-12 h-12'"
+        :class="isDeskMode ? 'w-14 h-12' : 'w-14 h-[52px]'"
       >
         <LogOut :size="isDeskMode ? 18 : 20" />
         <span class="text-[10px] mt-0.5 font-semibold leading-none">{{ __('Close') }}</span>
@@ -302,7 +302,7 @@ const emit = defineEmits<{
             :alt="sessionStore.company"
             class="w-6 h-6 rounded-lg object-contain"
           />
-          <div v-else class="w-6 h-6 bg-gradient-to-br from-blue-600 to-blue-700 rounded-lg flex items-center justify-center">
+          <div v-else class="w-6 h-6 bg-blue-600 rounded-lg flex items-center justify-center">
             <span class="text-white font-bold text-[10px]">{{ companyAbbr }}</span>
           </div>
           <span class="font-bold text-gray-800 dark:text-gray-200 text-sm">{{ sessionStore.company || 'POS Prime' }}</span>

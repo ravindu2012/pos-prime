@@ -530,7 +530,8 @@ function onReturnCompleted() {
 
   <AppShell v-else @toggle-held-orders="showHeldOrders = !showHeldOrders" @toggle-return="showReturnDialog = true">
     <!-- ERPNext-style layout with resizable panels -->
-    <div class="pos-layout flex h-full overflow-hidden" style="gap: var(--margin-md, 8px); padding: 0.5%;">
+    <div class="flex flex-col h-full">
+    <div class="pos-layout flex flex-1 min-h-0 overflow-hidden" style="gap: var(--margin-md, 8px); padding: 0.5%;">
       <!-- Items panel -->
       <div
         class="flex flex-col overflow-hidden pos-card rounded-lg min-w-0"
@@ -560,7 +561,7 @@ function onReturnCompleted() {
     </div>
 
     <!-- Mobile tab switcher -->
-    <div class="sm:hidden fixed bottom-14 left-0 right-0 flex bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800 z-10">
+    <div class="sm:hidden shrink-0 flex bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800" data-testid="pos-mobile-tabs">
       <button
         @click="mobileTab = 'items'"
         class="flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-medium transition-colors"
@@ -583,6 +584,7 @@ function onReturnCompleted() {
           {{ cartStore.totalItems > 9 ? '9+' : cartStore.totalItems }}
         </span>
       </button>
+    </div>
     </div>
 
     <!-- Payment dialog -->
@@ -619,7 +621,8 @@ function onReturnCompleted() {
     padding: 4px !important;
   }
   .pos-layout > div {
-    flex: 1 1 auto !important;
+    flex: 1 1 0% !important;
+    min-height: 0;
   }
 }
 </style>

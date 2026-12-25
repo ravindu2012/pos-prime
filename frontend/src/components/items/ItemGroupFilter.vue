@@ -53,7 +53,7 @@ const filteredGroups = computed(() => {
           v-for="group in filteredGroups"
           :key="group"
           @click="emit('select', group)"
-          class="w-full text-left px-3 py-1.5 text-xs rounded-lg transition-all duration-150"
+          class="w-full text-left px-3 py-2 text-sm rounded-lg transition-all duration-150"
           :class="[
             selected === group
               ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-semibold'
@@ -90,7 +90,7 @@ const filteredGroups = computed(() => {
         v-for="group in filteredGroups"
         :key="group"
         @click="emit('select', group)"
-        class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150"
+        class="shrink-0 px-3 py-2 rounded-lg text-xs font-semibold transition-all duration-150"
         :class="
           selected === group
             ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/20'

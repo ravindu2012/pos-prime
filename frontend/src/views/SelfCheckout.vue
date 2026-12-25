@@ -421,7 +421,8 @@ function resetToWelcome() {
 </script>
 
 <template>
-  <div class="fixed inset-0 select-none overflow-hidden" style="background: #0f172a; touch-action: manipulation;">
+  <!-- The kiosk is always dark, so it takes the dark gray scale -->
+  <div data-theme="dark" class="fixed inset-0 select-none overflow-hidden" style="background: #0f172a; touch-action: manipulation;">
     <!-- Fullscreen lock overlay -->
     <div
       v-if="isLocked && !isFullscreen"

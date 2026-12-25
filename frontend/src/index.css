@@ -3,24 +3,69 @@
 @tailwind utilities;
 
 /*
+ * Gray scale for both themes. Components use the normal gray classes, and
+ * these values keep secondary text readable and dark surfaces apart.
+ */
+:root {
+  --pos-gray-50: 248 248 248;
+  --pos-gray-100: 241 241 241;
+  --pos-gray-200: 226 226 226;
+  --pos-gray-300: 201 201 201;
+  --pos-gray-400: 112 112 112;
+  --pos-gray-500: 97 97 97;
+  --pos-gray-600: 77 77 77;
+  --pos-gray-700: 56 56 56;
+  --pos-gray-800: 38 38 38;
+  --pos-gray-900: 23 23 23;
+  --pos-gray-950: 15 15 15;
+}
+[data-theme="dark"] {
+  --pos-gray-50: 248 248 248;
+  --pos-gray-100: 240 240 240;
+  --pos-gray-200: 224 224 224;
+  --pos-gray-300: 199 199 199;
+  --pos-gray-400: 166 166 166;
+  --pos-gray-500: 148 148 148;
+  --pos-gray-600: 92 92 92;
+  --pos-gray-700: 56 56 56;
+  --pos-gray-800: 36 36 36;
+  --pos-gray-900: 23 23 23;
+  --pos-gray-950: 15 15 15;
+}
+
+/*
  * Scoped Tailwind Preflight
  * Since we disable Tailwind's global preflight (to avoid breaking Frappe desk styles),
  * we manually apply the same resets scoped to our POS containers.
+ *
+ * .pos-portal marks dialogs that are teleported to <body>, outside those containers.
+ * :where(#app) keeps the resets weaker than the component styles of the
+ * customer display and the kiosk.
  */
-#app *,
-#app *::before,
-#app *::after,
-#pos-prime-app *,
-#pos-prime-app *::before,
-#pos-prime-app *::after {
+:where(#app) *,
+:where(#app) *::before,
+:where(#app) *::after,
+:is(#pos-prime-app, .pos-portal) *,
+:is(#pos-prime-app, .pos-portal) *::before,
+:is(#pos-prime-app, .pos-portal) *::after {
   box-sizing: border-box;
   border-width: 0;
   border-style: solid;
   border-color: theme('borderColor.DEFAULT', currentColor);
 }
 
+/* These beat the base styles that the forms plugin gives to inputs. */
+#app input,
+#app select,
+#app textarea {
+  border-width: 0;
+  border-style: solid;
+  border-color: theme('borderColor.DEFAULT', currentColor);
+}
+
 #app,
-#pos-prime-app {
+#pos-prime-app,
+.pos-portal {
   line-height: 1.5;
   -webkit-text-size-adjust: 100%;
   -moz-tab-size: 4;
@@ -33,101 +78,101 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-#app hr,
-#pos-prime-app hr {
+:where(#app) hr,
+:is(#pos-prime-app, .pos-portal) hr {
   height: 0;
   color: inherit;
   border-top-width: 1px;
 }
 
-#app abbr:where([title]),
-#pos-prime-app abbr:where([title]) {
+:where(#app) abbr:where([title]),
+:is(#pos-prime-app, .pos-portal) abbr:where([title]) {
   text-decoration: underline dotted;
 }
 
-#app h1,
-#app h2,
-#app h3,
-#app h4,
-#app h5,
-#app h6,
-#pos-prime-app h1,
-#pos-prime-app h2,
-#pos-prime-app h3,
-#pos-prime-app h4,
-#pos-prime-app h5,
-#pos-prime-app h6 {
+:where(#app) h1,
+:where(#app) h2,
+:where(#app) h3,
+:where(#app) h4,
+:where(#app) h5,
+:where(#app) h6,
+:is(#pos-prime-app, .pos-portal) h1,
+:is(#pos-prime-app, .pos-portal) h2,
+:is(#pos-prime-app, .pos-portal) h3,
+:is(#pos-prime-app, .pos-portal) h4,
+:is(#pos-prime-app, .pos-portal) h5,
+:is(#pos-prime-app, .pos-portal) h6 {
   font-size: inherit;
   font-weight: inherit;
 }
 
-#app a,
-#pos-prime-app a {
+:where(#app) a,
+:is(#pos-prime-app, .pos-portal) a {
   color: inherit;
   text-decoration: inherit;
 }
 
-#app b,
-#app strong,
-#pos-prime-app b,
-#pos-prime-app strong {
+:where(#app) b,
+:where(#app) strong,
+:is(#pos-prime-app, .pos-portal) b,
+:is(#pos-prime-app, .pos-portal) strong {
   font-weight: bolder;
 }
 
-#app code,
-#app kbd,
-#app samp,
-#app pre,
-#pos-prime-app code,
-#pos-prime-app kbd,
-#pos-prime-app samp,
-#pos-prime-app pre {
+:where(#app) code,
+:where(#app) kbd,
+:where(#app) samp,
+:where(#app) pre,
+:is(#pos-prime-app, .pos-portal) code,
+:is(#pos-prime-app, .pos-portal) kbd,
+:is(#pos-prime-app, .pos-portal) samp,
+:is(#pos-prime-app, .pos-portal) pre {
   font-family: theme('fontFamily.mono', ui-monospace, monospace);
   font-feature-settings: theme('fontFamily.mono[1].fontFeatureSettings', normal);
   font-variation-settings: theme('fontFamily.mono[1].fontVariationSettings', normal);
   font-size: 1em;
 }
 
-#app small,
-#pos-prime-app small {
+:where(#app) small,
+:is(#pos-prime-app, .pos-portal) small {
   font-size: 80%;
 }
 
-#app sub,
-#app sup,
-#pos-prime-app sub,
-#pos-prime-app sup {
+:where(#app) sub,
+:where(#app) sup,
+:is(#pos-prime-app, .pos-portal) sub,
+:is(#pos-prime-app, .pos-portal) sup {
   font-size: 75%;
   line-height: 0;
   position: relative;
   vertical-align: baseline;
 }
-#app sub,
-#pos-prime-app sub {
+:where(#app) sub,
+:is(#pos-prime-app, .pos-portal) sub {
   bottom: -0.25em;
 }
-#app sup,
-#pos-prime-app sup {
+:where(#app) sup,
+:is(#pos-prime-app, .pos-portal) sup {
   top: -0.5em;
 }
 
-#app table,
-#pos-prime-app table {
+:where(#app) table,
+:is(#pos-prime-app, .pos-portal) table {
   text-indent: 0;
   border-color: inherit;
   border-collapse: collapse;
 }
 
-#app button,
+:where(#app) button,
 #app input,
 #app optgroup,
 #app select,
 #app textarea,
-#pos-prime-app button,
-#pos-prime-app input,
-#pos-prime-app optgroup,
-#pos-prime-app select,
-#pos-prime-app textarea {
+:is(#pos-prime-app, .pos-portal) button,
+:is(#pos-prime-app, .pos-portal) input,
+:is(#pos-prime-app, .pos-portal) optgroup,
+:is(#pos-prime-app, .pos-portal) select,
+:is(#pos-prime-app, .pos-portal) textarea {
   font-family: inherit;
   font-feature-settings: inherit;
   font-variation-settings: inherit;
@@ -140,181 +185,181 @@
   padding: 0;
 }
 
-#app button,
+:where(#app) button,
 #app select,
-#pos-prime-app button,
-#pos-prime-app select {
+:is(#pos-prime-app, .pos-portal) button,
+:is(#pos-prime-app, .pos-portal) select {
   text-transform: none;
 }
 
-#app button,
+:where(#app) button,
 #app input:where([type='button']),
 #app input:where([type='reset']),
 #app input:where([type='submit']),
-#pos-prime-app button,
-#pos-prime-app input:where([type='button']),
-#pos-prime-app input:where([type='reset']),
-#pos-prime-app input:where([type='submit']) {
+:is(#pos-prime-app, .pos-portal) button,
+:is(#pos-prime-app, .pos-portal) input:where([type='button']),
+:is(#pos-prime-app, .pos-portal) input:where([type='reset']),
+:is(#pos-prime-app, .pos-portal) input:where([type='submit']) {
   -webkit-appearance: button;
   background-color: transparent;
   background-image: none;
 }
 
 #app :-moz-focusring,
-#pos-prime-app :-moz-focusring {
+:is(#pos-prime-app, .pos-portal) :-moz-focusring {
   outline: auto;
 }
 
 #app :-moz-ui-invalid,
-#pos-prime-app :-moz-ui-invalid {
+:is(#pos-prime-app, .pos-portal) :-moz-ui-invalid {
   box-shadow: none;
 }
 
-#app progress,
-#pos-prime-app progress {
+:where(#app) progress,
+:is(#pos-prime-app, .pos-portal) progress {
   vertical-align: baseline;
 }
 
 #app ::-webkit-inner-spin-button,
 #app ::-webkit-outer-spin-button,
-#pos-prime-app ::-webkit-inner-spin-button,
-#pos-prime-app ::-webkit-outer-spin-button {
+:is(#pos-prime-app, .pos-portal) ::-webkit-inner-spin-button,
+:is(#pos-prime-app, .pos-portal) ::-webkit-outer-spin-button {
   height: auto;
 }
 
 #app [type='search'],
-#pos-prime-app [type='search'] {
+:is(#pos-prime-app, .pos-portal) [type='search'] {
   -webkit-appearance: textfield;
   outline-offset: -2px;
 }
 
 #app ::-webkit-search-decoration,
-#pos-prime-app ::-webkit-search-decoration {
+:is(#pos-prime-app, .pos-portal) ::-webkit-search-decoration {
   -webkit-appearance: none;
 }
 
 #app ::-webkit-file-upload-button,
-#pos-prime-app ::-webkit-file-upload-button {
+:is(#pos-prime-app, .pos-portal) ::-webkit-file-upload-button {
   -webkit-appearance: button;
   font: inherit;
 }
 
-#app summary,
-#pos-prime-app summary {
+:where(#app) summary,
+:is(#pos-prime-app, .pos-portal) summary {
   display: list-item;
 }
 
-#app blockquote,
-#app dl,
-#app dd,
-#app h1,
-#app h2,
-#app h3,
-#app h4,
-#app h5,
-#app h6,
-#app hr,
-#app figure,
-#app p,
-#app pre,
-#pos-prime-app blockquote,
-#pos-prime-app dl,
-#pos-prime-app dd,
-#pos-prime-app h1,
-#pos-prime-app h2,
-#pos-prime-app h3,
-#pos-prime-app h4,
-#pos-prime-app h5,
-#pos-prime-app h6,
-#pos-prime-app hr,
-#pos-prime-app figure,
-#pos-prime-app p,
-#pos-prime-app pre {
+:where(#app) blockquote,
+:where(#app) dl,
+:where(#app) dd,
+:where(#app) h1,
+:where(#app) h2,
+:where(#app) h3,
+:where(#app) h4,
+:where(#app) h5,
+:where(#app) h6,
+:where(#app) hr,
+:where(#app) figure,
+:where(#app) p,
+:where(#app) pre,
+:is(#pos-prime-app, .pos-portal) blockquote,
+:is(#pos-prime-app, .pos-portal) dl,
+:is(#pos-prime-app, .pos-portal) dd,
+:is(#pos-prime-app, .pos-portal) h1,
+:is(#pos-prime-app, .pos-portal) h2,
+:is(#pos-prime-app, .pos-portal) h3,
+:is(#pos-prime-app, .pos-portal) h4,
+:is(#pos-prime-app, .pos-portal) h5,
+:is(#pos-prime-app, .pos-portal) h6,
+:is(#pos-prime-app, .pos-portal) hr,
+:is(#pos-prime-app, .pos-portal) figure,
+:is(#pos-prime-app, .pos-portal) p,
+:is(#pos-prime-app, .pos-portal) pre {
   margin: 0;
 }
 
-#app fieldset,
-#pos-prime-app fieldset {
+:where(#app) fieldset,
+:is(#pos-prime-app, .pos-portal) fieldset {
   margin: 0;
   padding: 0;
 }
 
-#app legend,
-#pos-prime-app legend {
+:where(#app) legend,
+:is(#pos-prime-app, .pos-portal) legend {
   padding: 0;
 }
 
-#app ol,
-#app ul,
-#app menu,
-#pos-prime-app ol,
-#pos-prime-app ul,
-#pos-prime-app menu {
+:where(#app) ol,
+:where(#app) ul,
+:where(#app) menu,
+:is(#pos-prime-app, .pos-portal) ol,
+:is(#pos-prime-app, .pos-portal) ul,
+:is(#pos-prime-app, .pos-portal) menu {
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-#app dialog,
-#pos-prime-app dialog {
+:where(#app) dialog,
+:is(#pos-prime-app, .pos-portal) dialog {
   padding: 0;
 }
 
 #app textarea,
-#pos-prime-app textarea {
+:is(#pos-prime-app, .pos-portal) textarea {
   resize: vertical;
 }
 
 #app input::placeholder,
 #app textarea::placeholder,
-#pos-prime-app input::placeholder,
-#pos-prime-app textarea::placeholder {
+:is(#pos-prime-app, .pos-portal) input::placeholder,
+:is(#pos-prime-app, .pos-portal) textarea::placeholder {
   opacity: 1;
   color: theme('colors.gray.400', #9ca3af);
 }
 
-#app button,
-#app [role="button"],
-#pos-prime-app button,
-#pos-prime-app [role="button"] {
+:where(#app) button,
+:where(#app) [role="button"],
+:is(#pos-prime-app, .pos-portal) button,
+:is(#pos-prime-app, .pos-portal) [role="button"] {
   cursor: pointer;
 }
 
-#app :disabled,
-#pos-prime-app :disabled {
+:where(#app) :disabled,
+:is(#pos-prime-app, .pos-portal) :disabled {
   cursor: default;
 }
 
-#app img,
-#app svg,
-#app video,
-#app canvas,
-#app audio,
-#app iframe,
-#app embed,
-#app object,
-#pos-prime-app img,
-#pos-prime-app svg,
-#pos-prime-app video,
-#pos-prime-app canvas,
-#pos-prime-app audio,
-#pos-prime-app iframe,
-#pos-prime-app embed,
-#pos-prime-app object {
+:where(#app) img,
+:where(#app) svg,
+:where(#app) video,
+:where(#app) canvas,
+:where(#app) audio,
+:where(#app) iframe,
+:where(#app) embed,
+:where(#app) object,
+:is(#pos-prime-app, .pos-portal) img,
+:is(#pos-prime-app, .pos-portal) svg,
+:is(#pos-prime-app, .pos-portal) video,
+:is(#pos-prime-app, .pos-portal) canvas,
+:is(#pos-prime-app, .pos-portal) audio,
+:is(#pos-prime-app, .pos-portal) iframe,
+:is(#pos-prime-app, .pos-portal) embed,
+:is(#pos-prime-app, .pos-portal) object {
   display: block;
   vertical-align: middle;
 }
 
-#app img,
-#app video,
-#pos-prime-app img,
-#pos-prime-app video {
+:where(#app) img,
+:where(#app) video,
+:is(#pos-prime-app, .pos-portal) img,
+:is(#pos-prime-app, .pos-portal) video {
   max-width: 100%;
   height: auto;
 }
 
-#app [hidden],
-#pos-prime-app [hidden] {
+:where(#app) [hidden],
+:is(#pos-prime-app, .pos-portal) [hidden] {
   display: none;
 }
 
@@ -339,7 +384,7 @@ html:has(#app) body {
 [data-theme="dark"] {
   color-scheme: dark;
 }
-html:has(#app) [data-theme="dark"] body {
+html[data-theme="dark"]:has(#app) body {
   background-color: #0f0f0f;
 }
 
@@ -416,7 +461,7 @@ html:has(#app) [data-theme="dark"] body {
   box-shadow: var(--shadow-base, 0 1px 10px rgba(0, 0, 0, 0.05), 0 1px 4px rgba(0, 0, 0, 0.1));
 }
 [data-theme="dark"] .pos-card {
-  background-color: var(--fg-color, #1f2937);
+  background-color: var(--fg-color, #171717);
   box-shadow: var(--shadow-base, 0 1px 10px rgba(0, 0, 0, 0.3), 0 1px 4px rgba(0, 0, 0, 0.2));
 }
 

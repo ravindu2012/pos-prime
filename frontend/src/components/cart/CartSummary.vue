@@ -26,13 +26,13 @@ const weightUom = computed(() => {
 <template>
   <div class="space-y-1">
     <!-- Item qty total (ERPNext-style) -->
-    <div class="flex justify-between items-center text-gray-600 dark:text-gray-400 text-sm font-medium py-0.5">
+    <div class="flex justify-between items-center text-gray-600 dark:text-gray-400 text-sm">
       <span>{{ __('Total Qty') }}</span>
       <span>{{ cartStore.totalItems }}</span>
     </div>
 
     <!-- Net Total -->
-    <div class="flex justify-between items-center text-gray-600 dark:text-gray-400 text-sm font-medium py-0.5">
+    <div class="flex justify-between items-center text-gray-600 dark:text-gray-400 text-sm">
       <span>{{ __('Net Total') }}</span>
       <span>{{ formatCurrency(cartStore.netTotal) }}</span>
     </div>
@@ -84,13 +84,13 @@ const weightUom = computed(() => {
 
     <!-- Grand Total (ERPNext-style: bold, larger) -->
     <div class="flex justify-between items-center font-bold text-gray-900 dark:text-gray-100 pt-2 mt-1 border-t border-gray-200 dark:border-gray-700">
-      <span class="text-base">{{ __('Grand Total') }}</span>
-      <span class="text-lg">{{ formatCurrency(cartStore.grandTotal) }}</span>
+      <span class="text-base font-semibold">{{ __('Grand Total') }}</span>
+      <span class="text-xl font-bold">{{ formatCurrency(cartStore.grandTotal) }}</span>
     </div>
 
     <!-- Rounding + Rounded Total -->
     <template v-if="cartStore.serverRoundingAdjustment !== 0">
-      <div class="flex justify-between text-[10px] text-gray-400 dark:text-gray-500">
+      <div class="flex justify-between text-xs text-gray-400 dark:text-gray-500">
         <span>{{ __('Rounding') }}</span>
         <span>{{ formatCurrency(cartStore.serverRoundingAdjustment) }}</span>
       </div>
@@ -101,7 +101,7 @@ const weightUom = computed(() => {
     </template>
 
     <!-- Weight -->
-    <div v-if="totalWeight > 0" class="flex justify-between text-[10px] text-gray-400 dark:text-gray-500">
+    <div v-if="totalWeight > 0" class="flex justify-between text-xs text-gray-400 dark:text-gray-500">
       <span>{{ __('Total Weight') }}</span>
       <span>{{ totalWeight.toFixed(2) }} {{ weightUom }}</span>
     </div>
