@@ -141,6 +141,11 @@ class CounterTestCase(IntegrationTestCase):
 			mode.append("accounts", {"company": self.company.name, "default_account": account})
 			mode.save(ignore_permissions=True)
 
+	def account(self, account_name):
+		return frappe.db.get_value(
+			"Account", {"company": self.company.name, "account_name": account_name, "is_group": 0}
+		)
+
 	def make_profile(self, name=PROFILE, **values):
 		abbr = self.company.abbr
 		return insert(
@@ -152,6 +157,9 @@ class CounterTestCase(IntegrationTestCase):
 				"customer": CUSTOMER,
 				"currency": self.company.default_currency,
 				"selling_price_list": "Standard Selling",
+				# A company made inside a test run has no default income account.
+				"income_account": self.account("Sales"),
+				"expense_account": self.account("Cost of Goods Sold"),
 				"write_off_account": f"Write Off - {abbr}",
 				"write_off_cost_center": f"Main - {abbr}",
 				"update_stock": 1,
