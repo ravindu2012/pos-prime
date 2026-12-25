@@ -109,6 +109,7 @@ class CounterTestCase(IntegrationTestCase):
 		super().setUp()
 		frappe.set_user("Administrator")
 		self.company = ensure_company()
+		self.set_company_defaults()
 		set_invoice_type("POS Invoice")
 		# Shifts left open by other suites would block a new one.
 		frappe.db.set_value("POS Opening Entry", {"status": "Open"}, "status", "Cancelled")
@@ -146,6 +147,22 @@ class CounterTestCase(IntegrationTestCase):
 			"Account", {"company": self.company.name, "account_name": account_name, "is_group": 0}
 		)
 
+	def set_company_defaults(self):
+		"""A company made inside a test run has no default accounts."""
+		defaults = {
+			"default_income_account": self.account("Sales"),
+			"default_expense_account": self.account("Cost of Goods Sold"),
+			"default_cash_account": self.account("Cash"),
+			"default_receivable_account": self.account("Debtors"),
+			"round_off_account": self.account("Round Off"),
+			"round_off_cost_center": f"Main - {self.company.abbr}",
+		}
+		company = frappe.get_doc("Company", self.company.name)
+		for fieldname, value in defaults.items():
+			if not company.get(fieldname):
+				frappe.db.set_value("Company", company.name, fieldname, value)
+		self.company.default_cash_account = company.default_cash_account or defaults["default_cash_account"]
+
 	def make_profile(self, name=PROFILE, **values):
 		abbr = self.company.abbr
 		return insert(
@@ -157,9 +174,6 @@ class CounterTestCase(IntegrationTestCase):
 				"customer": CUSTOMER,
 				"currency": self.company.default_currency,
 				"selling_price_list": "Standard Selling",
-				# A company made inside a test run has no default income account.
-				"income_account": self.account("Sales"),
-				"expense_account": self.account("Cost of Goods Sold"),
 				"write_off_account": f"Write Off - {abbr}",
 				"write_off_cost_center": f"Main - {abbr}",
 				"update_stock": 1,
