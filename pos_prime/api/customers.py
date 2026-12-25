@@ -288,7 +288,7 @@ def get_quick_entry_options(pos_profile=""):
     }
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def quick_create_customer(customer_name, mobile_no=None, email_id=None,
                           customer_type=None, customer_group=None,
                           territory=None, pos_profile="",
@@ -400,7 +400,7 @@ def quick_create_customer(customer_name, mobile_no=None, email_id=None,
     return customer.name
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def update_customer_field(customer, fieldname, value=""):
     """Update a customer contact field from POS.
 

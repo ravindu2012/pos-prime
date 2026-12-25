@@ -4,6 +4,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { call } from 'frappe-ui'
+import { useCartStore } from '@/stores/cart'
 
 export interface DraftSummary {
   name: string
@@ -101,7 +102,12 @@ export const useDraftsStore = defineStore('drafts', () => {
   }) {
     loading.value = true
     try {
-      const data = await call('pos_prime.api.drafts.update_and_submit_draft', args)
+      const cartStore = useCartStore()
+      const data = await call('pos_prime.api.drafts.update_and_submit_draft', {
+        ...args,
+        request_id: cartStore.getCheckoutRequestId(args),
+      })
+      cartStore.clearCheckoutRequestId()
       activeDraftName.value = null
       return data
     } finally {

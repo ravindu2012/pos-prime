@@ -11,9 +11,6 @@ build/
 node_modules/
 frontend/node_modules/
 
-# Vite build output (generated files)
-posify/public/frontend/
-
 # Environment
 .env
 .env.*

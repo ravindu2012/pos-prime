@@ -8,6 +8,12 @@ import type { CartItem, Item, TaxRow, InvoiceOptions } from '@/types'
 
 let taxRequestId = 0
 
+function createRequestId(): string {
+  // crypto.randomUUID is missing on plain HTTP sites, getRandomValues is not.
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
 export const useCartStore = defineStore('cart', () => {
   const items = ref<CartItem[]>([])
   const selectedItemIndex = ref<number | null>(null)
@@ -40,6 +46,24 @@ export const useCartStore = defineStore('cart', () => {
   const error = ref<string | null>(null)
   let taxDebounceTimer: ReturnType<typeof setTimeout> | null = null
 
+  // One ID per checkout: a retry of the same cart must not make a second bill.
+  let checkoutId: string | null = null
+  let checkoutFingerprint = ''
+
+  function getCheckoutRequestId(args: { customer: string; items: unknown[] }): string {
+    const fingerprint = JSON.stringify([args.customer, args.items])
+    if (!checkoutId || fingerprint !== checkoutFingerprint) {
+      checkoutId = createRequestId()
+      checkoutFingerprint = fingerprint
+    }
+    return checkoutId
+  }
+
+  function clearCheckoutRequestId() {
+    checkoutId = null
+    checkoutFingerprint = ''
+  }
+
   const subtotal = computed(() =>
     items.value.reduce((sum, item) => sum + item.amount, 0)
   )
@@ -60,7 +84,8 @@ export const useCartStore = defineStore('cart', () => {
     serverGrandTotal.value ?? subtotal.value
   )
 
-  const roundedTotal = computed(() => serverRoundedTotal.value ?? grandTotal.value)
+  // ERPNext returns 0 when rounded totals are disabled; the grand total is payable then.
+  const roundedTotal = computed(() => serverRoundedTotal.value || grandTotal.value)
 
   const totalItems = computed(() =>
     items.value.reduce((sum, item) => sum + item.qty, 0)
@@ -71,6 +96,7 @@ export const useCartStore = defineStore('cart', () => {
     validateStock = true,
     options: {
       uom?: string
+      rate?: number
       conversionFactor?: number
       batchNo?: string | null
       serialNo?: string | null
@@ -118,6 +144,7 @@ export const useCartStore = defineStore('cart', () => {
     item: Item,
     options: {
       uom?: string
+      rate?: number
       conversionFactor?: number
       batchNo?: string | null
       serialNo?: string | null
@@ -126,9 +153,9 @@ export const useCartStore = defineStore('cart', () => {
     return {
       item_code: item.item_code,
       item_name: item.item_name,
-      rate: item.rate,
+      rate: options.rate ?? item.rate,
       qty: 1,
-      amount: item.rate,
+      amount: options.rate ?? item.rate,
       uom: options.uom || item.stock_uom,
       discount_percentage: 0,
       discount_amount: 0,
@@ -177,6 +204,8 @@ export const useCartStore = defineStore('cart', () => {
 
   function updateRate(index: number, rate: number) {
     items.value[index].rate = rate
+    // A typed rate must survive the server's price lookup.
+    items.value[index].manual_rate = true
     recalcItemAmount(index)
     debounceTaxCalculation()
   }
@@ -320,6 +349,7 @@ export const useCartStore = defineStore('cart', () => {
       recalcItemAmount(items.value.indexOf(item))
     }
     if (items.value.length === 0) {
+      clearCheckoutRequestId()
       clearTaxData()
       taxCalculating.value = false
       return
@@ -362,6 +392,7 @@ export const useCartStore = defineStore('cart', () => {
           item_tax_template: item.item_tax_template || '',
           margin_type: item.margin_type || '',
           margin_rate_or_amount: item.margin_rate_or_amount || 0,
+          manual_rate: item.manual_rate || undefined,
         })),
         additional_discount_percentage: additionalDiscountPercentage.value,
         discount_amount: additionalDiscountAmount.value,
@@ -378,6 +409,15 @@ export const useCartStore = defineStore('cart', () => {
       serverRoundedTotal.value = data.rounded_total
       serverRoundingAdjustment.value = data.rounding_adjustment || 0
       serverTotalTaxesAndCharges.value = data.total_taxes_and_charges || 0
+
+      // The server prices rows by date, customer and unit
+      for (const row of data.item_rates || []) {
+        const item = items.value[row.item_index]
+        if (item?.item_code === row.item_code && !item.manual_rate && item.rate !== row.rate) {
+          item.rate = row.rate
+          recalcItemAmount(row.item_index)
+        }
+      }
 
       // Apply pricing rule data to cart items
       applyPricingRuleData(data.pricing_rules || [], data.free_items || [])
@@ -519,6 +559,7 @@ export const useCartStore = defineStore('cart', () => {
       taxDebounceTimer = null
     }
     taxRequestId++
+    clearCheckoutRequestId()
     clearTaxData()
   }
 
@@ -560,6 +601,8 @@ export const useCartStore = defineStore('cart', () => {
     error,
     calculateTaxes,
     flushTaxCalculation,
+    getCheckoutRequestId,
+    clearCheckoutRequestId,
     $reset,
   }
 })

@@ -5,6 +5,7 @@ import frappe
 from frappe import _
 import json
 
+from pos_prime.api._pricing import get_cart_rates
 from pos_prime.api._utils import (
     apply_item_discount_policy,
     build_item_dict,
@@ -76,6 +77,19 @@ def calculate_taxes(
         # Tax category from profile
         if profile.tax_category:
             invoice.tax_category = profile.tax_category
+
+        # Price rows by today's date, customer and unit. Rates typed by the
+        # cashier and rates of held orders stay as they are.
+        item_rates = []
+        for index, (item_data, rate) in enumerate(
+            zip(items, get_cart_rates(items, invoice.selling_price_list, customer), strict=True)
+        ):
+            if item_data.get("manual_rate") or rate is None:
+                continue
+            item_data["rate"] = item_data["price_list_rate"] = rate
+            item_rates.append(
+                {"item_index": index, "item_code": item_data.get("item_code"), "rate": rate}
+            )
 
         # Add items with full field support
         for item_data in items:
@@ -179,6 +193,7 @@ def calculate_taxes(
             "discount_amount": invoice.discount_amount,
             "additional_discount_percentage": invoice.additional_discount_percentage,
             "apply_discount_on": invoice.apply_discount_on,
+            "item_rates": item_rates,
             "pricing_rules": pricing_rules,
             "free_items": free_items,
         }
@@ -188,12 +203,14 @@ def calculate_taxes(
 
 
 @frappe.whitelist()
-def validate_coupon_code(coupon_code, customer=None):
+def validate_coupon_code(coupon_code, customer=None, pos_profile=None):
     """Validate a coupon code and return its details if valid.
 
     Matches against the `coupon_code` field (the code the user enters),
     not the document `name` (which is based on `coupon_name`).
     """
+    validate_pos_access(pos_profile or None)
+
     if not coupon_code:
         frappe.throw(_("Coupon code is required"))
 

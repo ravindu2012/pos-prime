@@ -95,6 +95,122 @@ def validate_pos_document_access(
         validate_document_owner(doc, owner_field)
 
 
+def validate_pos_invoice_mode():
+    """Stop early when ERPNext is set to refuse POS Invoices.
+
+    ERPNext v16 defaults POS Settings > Invoice Type to "Sales Invoice", which
+    rejects every POS Prime sale. Older versions do not have the field.
+    """
+    if not frappe.get_meta("POS Settings").has_field("invoice_type"):
+        return
+    invoice_type = frappe.db.get_single_value("POS Settings", "invoice_type")
+    if invoice_type != "POS Invoice":
+        frappe.throw(
+            _(
+                "POS Prime needs POS Settings > Invoice Type to be 'POS Invoice', but it is '{0}'. "
+                "Ask a manager to close any open POS shift, change this setting, and try again."
+            ).format(invoice_type or _("not set")),
+            title=_("Wrong POS Invoice Type"),
+        )
+
+
+def get_running_close(opening):
+    """Return the background POS Closing Entry that owns this shift, if any."""
+    closing_name = opening.get("pos_closing_entry")
+    if not closing_name:
+        return None
+    return frappe.db.get_value(
+        "POS Closing Entry",
+        {"name": closing_name, "docstatus": 1},
+        ["name", "status"],
+        as_dict=True,
+    )
+
+
+def validate_cashier_shift(pos_profile):
+    """Let a cashier bill only into their own open shift on this profile.
+
+    ERPNext puts a bill into a closing by cashier, profile and time. A bill made
+    by someone else, or after the closing collected its bills, is never closed.
+    The row lock makes a running close and a running sale wait for each other.
+    """
+    filters = {"pos_profile": pos_profile, "status": "Open", "docstatus": 1}
+    name = frappe.db.get_value(
+        "POS Opening Entry", {**filters, "user": frappe.session.user}, "name"
+    )
+    if not name:
+        other_user = frappe.db.get_value("POS Opening Entry", filters, "user")
+        if other_user:
+            frappe.throw(
+                _(
+                    "The open shift on POS Profile {0} belongs to {1}. "
+                    "Use your own POS Profile and open your own shift."
+                ).format(pos_profile, other_user),
+                title=_("Not Your Shift"),
+            )
+        frappe.throw(
+            _("Open a shift on POS Profile {0} before billing.").format(pos_profile),
+            title=_("No Open Shift"),
+        )
+
+    opening = lock_opening_entry(name)
+    if opening.status != "Open" or opening.docstatus != 1 or opening.pos_closing_entry:
+        frappe.throw(
+            _("This shift is being closed. Finish closing it and open a new shift before billing."),
+            title=_("Shift Is Closing"),
+        )
+
+
+def lock_opening_entry(name):
+    """Lock one shift and return its latest committed state."""
+    rows = frappe.db.sql(
+        """
+        SELECT name, user, status, docstatus, pos_closing_entry
+        FROM `tabPOS Opening Entry`
+        WHERE name = %s
+        FOR UPDATE
+        """,
+        (name,),
+        as_dict=True,
+    )
+    if not rows:
+        frappe.throw(_("Opening entry {0} does not exist").format(name))
+    return rows[0]
+
+
+REQUEST_ID_FIELD = "pos_prime_request_id"
+
+
+def clean_request_id(request_id):
+    """Validate the key a client sends so a repeated checkout makes one bill."""
+    if not request_id:
+        return None
+    if not isinstance(request_id, str) or len(request_id) > 140:
+        frappe.throw(_("Invalid checkout request ID."))
+    return request_id.strip() or None
+
+
+def get_invoice_for_request(request_id, pos_profile):
+    """Return the submitted POS Invoice already made by this checkout, if any."""
+    if not request_id:
+        return None
+    existing = frappe.db.get_value(
+        "POS Invoice",
+        {REQUEST_ID_FIELD: request_id},
+        ["name", "owner", "pos_profile", "docstatus"],
+        as_dict=True,
+    )
+    if not existing:
+        return None
+    if (
+        existing.owner != frappe.session.user
+        or existing.pos_profile != pos_profile
+        or existing.docstatus != 1
+    ):
+        frappe.throw(_("This checkout request ID was already used."))
+    return frappe.get_doc("POS Invoice", existing.name)
+
+
 def safe_float(value, default=0):
     """Safely convert a value to float, returning default on failure."""
     try:
@@ -759,6 +875,10 @@ def configure_pos_settlement(invoice):
         invoice.get("loyalty_amount")
     )
     if (not supplemental and not has_loyalty) or invoice.get("is_return"):
+        return
+
+    # ERPNext v14 has no full-payment validation to extend.
+    if not hasattr(invoice, "validate_full_payment"):
         return
 
     original_validate_full_payment = invoice.validate_full_payment

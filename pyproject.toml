@@ -1,9 +1,9 @@
 [project]
 name = "pos_prime"
 authors = [
-    { name = "Ravindu Gajanayaka", email = "ravindu@example.com"}
+    { name = "Ravindu Gajanayaka", email = "ravindu2012@users.noreply.github.com"}
 ]
-description = "Custom POS App for ERPNext"
+description = "Modern Point of Sale for ERPNext"
 requires-python = ">=3.10"
 readme = "README.md"
 dynamic = ["version"]
@@ -21,7 +21,7 @@ erpnext = ">=14.0.0,<17.0.0"
 
 # These dependencies are only installed when developer mode is enabled
 [tool.bench.dev-dependencies]
-# package_name = "~=1.1.0"
+# package_name = "~=1.2.0"
 
 [tool.ruff]
 line-length = 110

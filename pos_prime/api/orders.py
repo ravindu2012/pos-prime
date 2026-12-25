@@ -1,14 +1,17 @@
 # Copyright (c) 2026, Ravindu Gajanayaka
 # Licensed under GPLv3. See license.txt
 
+import erpnext
 import frappe
 from frappe import _
-from frappe.utils import flt
+from frappe.utils import add_to_date, escape_html, flt, now_datetime, validate_email_address
 import json
 
 from pos_prime.api._utils import (
     build_item_dict,
     format_invoice_response,
+    get_invoice_total,
+    validate_cashier_shift,
     validate_pos_access,
     validate_pos_document_access,
     validate_pos_payment_accounts,
@@ -242,6 +245,142 @@ def _apply_return_item_selection(invoice, requested_items):
     invoice.set("items", selected_rows)
 
 
+def _get_submitted_returns(source):
+    names = frappe.get_all(
+        "POS Invoice",
+        filters={"return_against": source.name, "is_return": 1, "docstatus": 1},
+        pluck="name",
+    )
+    return [frappe.get_doc("POS Invoice", name) for name in names]
+
+
+def _share_flat_discount(invoice, source, previous_returns):
+    """Give each part return its own share of a flat invoice discount.
+
+    ERPNext copies the whole discount to every return. The return that
+    completes the bill takes what is left, so rounding never loses a cent.
+    """
+    if not flt(source.discount_amount) or flt(source.additional_discount_percentage):
+        return
+
+    returned_qty = {}
+    for document in [*previous_returns, invoice]:
+        for item in document.items:
+            row = item.get("pos_invoice_item")
+            returned_qty[row] = returned_qty.get(row, 0) + abs(flt(item.qty))
+
+    source_rows = {item.name: item for item in source.items}
+    if all(
+        abs(flt(item.qty)) - returned_qty.get(name, 0) <= 0.000001
+        for name, item in source_rows.items()
+    ):
+        used = sum(abs(flt(document.discount_amount)) for document in previous_returns)
+        share = flt(source.discount_amount) - used
+    else:
+        source_amount = sum(flt(item.amount) for item in source.items)
+        selected_amount = 0
+        for item in invoice.items:
+            source_item = source_rows.get(item.get("pos_invoice_item"))
+            if source_item and flt(source_item.qty):
+                selected_amount += (
+                    flt(source_item.amount) * abs(flt(item.qty)) / flt(source_item.qty)
+                )
+        share = (
+            flt(source.discount_amount) * selected_amount / source_amount
+            if source_amount
+            else 0
+        )
+
+    invoice.additional_discount_percentage = 0
+    invoice.discount_amount = -flt(share, invoice.precision("discount_amount"))
+
+
+def _supports_partial_refund():
+    """ERPNext v14 rejects a POS return that pays back less than its total."""
+    return int(erpnext.__version__.split(".")[0]) >= 15
+
+
+def _get_return_refund(invoice, source, previous_returns):
+    """Return the money to hand back, as a negative amount.
+
+    The return first reduces what the customer still owes. Only the money paid
+    beyond the value of the goods they keep goes back, and never more than the
+    cash, card or bank amount taken on this bill.
+    """
+    received = sum(flt(row.amount) for row in source.payments) - flt(source.change_amount)
+    settled = (
+        received
+        + flt(source.get("total_advance"))
+        + flt(source.get("write_off_amount"))
+    )
+    if source.get("redeem_loyalty_points"):
+        settled += flt(source.get("loyalty_amount")) / (flt(source.conversion_rate) or 1)
+
+    refunded = sum(
+        abs(flt(row.amount)) for document in previous_returns for row in document.payments
+    )
+    return_total = abs(get_invoice_total(invoice))
+    kept_value = (
+        get_invoice_total(source)
+        - sum(abs(get_invoice_total(document)) for document in previous_returns)
+        - return_total
+    )
+    refund = min(
+        return_total,
+        received - refunded,
+        settled - refunded - max(kept_value, 0),
+    )
+    refund = flt(max(refund, 0), invoice.precision("grand_total"))
+    if refund < return_total and not _supports_partial_refund():
+        frappe.throw(
+            _(
+                "Only {0} of this {1} return was paid, and this ERPNext version cannot refund less than "
+                "the returned value. Close the shift and return the Sales Invoice in ERPNext instead."
+            ).format(refund, return_total)
+        )
+    return -refund
+
+
+def _fit_draft_payments(invoice, refund):
+    """Shrink the payment rows ERPNext copied from the bill to the real refund."""
+    remaining = abs(refund)
+    conversion_rate = flt(invoice.conversion_rate) or 1
+    for row in invoice.payments:
+        amount = min(abs(flt(row.amount)), remaining)
+        remaining -= amount
+        row.amount = -amount
+        row.base_amount = -flt(amount * conversion_rate)
+    invoice.paid_amount = refund
+    invoice.base_paid_amount = flt(refund * conversion_rate)
+
+
+def _make_return_draft(source):
+    """Map the rows that are still left to return, with a safe discount and refund."""
+    try:
+        from erpnext.accounts.doctype.pos_invoice.pos_invoice import make_sales_return
+    except ImportError:
+        frappe.throw(_("Return invoice creation is not supported in this ERPNext version."))
+
+    invoice = make_sales_return(source.name)
+    rows = [item for item in invoice.items if flt(item.qty)]
+    if not rows:
+        frappe.throw(_("All items of invoice {0} are already returned.").format(source.name))
+    invoice.set("items", rows)
+
+    previous_returns = _get_submitted_returns(source)
+    _share_flat_discount(invoice, source, previous_returns)
+    invoice.calculate_taxes_and_totals()
+    if not invoice.payments:
+        profile = frappe.get_doc("POS Profile", source.pos_profile)
+        mode = next(
+            (row.mode_of_payment for row in profile.payments if row.get("allow_in_returns")),
+            profile.payments[0].mode_of_payment,
+        )
+        invoice.append("payments", {"mode_of_payment": mode, "amount": 0})
+    _fit_draft_payments(invoice, _get_return_refund(invoice, source, previous_returns))
+    return invoice
+
+
 def _get_allowed_return_payment(profile, mode_of_payment):
     if not mode_of_payment:
         frappe.throw(_("Select a refund method."))
@@ -268,12 +407,17 @@ def _get_requested_payment_mode(payments):
     return payments[0].get("mode_of_payment")
 
 
-def _set_return_payment(invoice, mode_of_payment, profile=None):
-    """Set the refund from ERPNext's calculated total, never client arithmetic."""
+def _set_return_payment(invoice, mode_of_payment, profile=None, get_refund=None):
+    """Set the refund from ERPNext's calculated total, never client arithmetic.
+
+    ``get_refund`` limits a linked return to the money the customer paid.
+    """
     invoice.calculate_taxes_and_totals()
     invoice_total = flt(invoice.rounded_total) or flt(invoice.grand_total)
     if invoice_total > 0:
         frappe.throw(_("A return invoice cannot have a positive total."))
+    if get_refund:
+        invoice_total = get_refund(invoice)
 
     profile = profile or frappe.get_doc("POS Profile", invoice.pos_profile)
     if invoice_total:
@@ -320,11 +464,15 @@ def _set_return_payment(invoice, mode_of_payment, profile=None):
     invoice.base_change_amount = 0
 
 
-def _resync_return_payment(invoice, mode_of_payment, profile=None):
-    expected_total = flt(invoice.rounded_total) or flt(invoice.grand_total)
+def _resync_return_payment(invoice, mode_of_payment, profile=None, get_refund=None):
+    expected_total = (
+        get_refund(invoice)
+        if get_refund
+        else flt(invoice.rounded_total) or flt(invoice.grand_total)
+    )
     current_amount = flt(invoice.payments[0].amount) if len(invoice.payments) == 1 else 0
     if flt(invoice.paid_amount) != expected_total or current_amount != expected_total:
-        _set_return_payment(invoice, mode_of_payment, profile)
+        _set_return_payment(invoice, mode_of_payment, profile, get_refund)
         invoice.save()
 
 
@@ -484,6 +632,44 @@ def get_order_detail(invoice_name):
 
 
 @frappe.whitelist()
+def preview_return(source_invoice, items=None):
+    """Tell the cashier what is left to return and how much money goes back."""
+    source = frappe.get_doc("POS Invoice", source_invoice)
+    source.check_permission("read")
+    validate_pos_access(source.pos_profile, permissions="read")
+    if source.docstatus != 1 or source.is_return:
+        frappe.throw(_("Invoice {0} cannot be returned.").format(source_invoice))
+
+    invoice = _make_return_draft(source)
+    remaining = {item.pos_invoice_item: abs(flt(item.qty)) for item in invoice.items}
+
+    if items is not None:
+        requested = {
+            row.get("source_row_name"): abs(flt(row.get("qty")))
+            for row in _parse_list(items, _("Items"))
+            if isinstance(row, dict)
+        }
+        selected = []
+        for item in invoice.items:
+            qty = min(requested.get(item.pos_invoice_item, 0), remaining[item.pos_invoice_item])
+            if qty:
+                item.qty = -qty
+                selected.append(item)
+        if not selected:
+            return {"remaining": remaining, "return_total": 0, "refund_amount": 0}
+        invoice.set("items", selected)
+
+    previous_returns = _get_submitted_returns(source)
+    _share_flat_discount(invoice, source, previous_returns)
+    invoice.calculate_taxes_and_totals()
+    return {
+        "remaining": remaining,
+        "return_total": abs(get_invoice_total(invoice)),
+        "refund_amount": abs(_get_return_refund(invoice, source, previous_returns)),
+    }
+
+
+@frappe.whitelist(methods=["POST"])
 def create_return_invoice(source_invoice):
     """Create a return POS Invoice from an existing one using ERPNext's built-in method."""
     try:
@@ -503,18 +689,7 @@ def create_return_invoice(source_invoice):
         if source_doc.is_return:
             frappe.throw(_("A return cannot be created against another return invoice."))
 
-        try:
-            from erpnext.accounts.doctype.pos_invoice.pos_invoice import make_sales_return
-        except ImportError:
-            try:
-                from erpnext.accounts.doctype.sales_invoice.sales_invoice import make_sales_return
-            except ImportError:
-                make_sales_return = None
-
-        if make_sales_return is None:
-            frappe.throw(_("Return invoice creation is not supported in this ERPNext version."))
-
-        return_doc = make_sales_return(source_invoice)
+        return_doc = _make_return_draft(source_doc)
         return_doc.insert()
         return _format_order_response(return_doc)
     except frappe.PermissionError:
@@ -526,7 +701,7 @@ def create_return_invoice(source_invoice):
         frappe.throw(_("Failed to create return invoice: {0}").format(str(e)))
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def submit_return_invoice(invoice_name, items, payments):
     """Adjust return items and submit."""
     try:
@@ -556,15 +731,24 @@ def submit_return_invoice(invoice_name, items, payments):
         if not invoice.is_return or not invoice.return_against:
             frappe.throw(_("Invoice {0} is not a linked return draft.").format(invoice_name))
 
+        validate_cashier_shift(invoice.pos_profile)
         profile = frappe.get_doc("POS Profile", invoice.pos_profile)
         mode_of_payment = _get_allowed_return_payment(
             profile, _get_requested_payment_mode(payments)
         )
 
+        # Two returns of one bill must not both refund the same money.
+        source = frappe.get_doc("POS Invoice", invoice.return_against, for_update=True)
+        previous_returns = _get_submitted_returns(source)
+
+        def get_refund(document):
+            return _get_return_refund(document, source, previous_returns)
+
         _apply_return_item_selection(invoice, items)
-        _set_return_payment(invoice, mode_of_payment, profile)
+        _share_flat_discount(invoice, source, previous_returns)
+        _set_return_payment(invoice, mode_of_payment, profile, get_refund)
         invoice.save()
-        _resync_return_payment(invoice, mode_of_payment, profile)
+        _resync_return_payment(invoice, mode_of_payment, profile, get_refund)
         invoice.submit()
 
         return _format_order_response(invoice)
@@ -577,7 +761,7 @@ def submit_return_invoice(invoice_name, items, payments):
         frappe.throw(_("Failed to submit return invoice: {0}").format(str(e)))
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def discard_return_invoice(invoice_name):
     """Delete an unsubmitted linked-return draft when its dialog is abandoned."""
     if not isinstance(invoice_name, str) or not invoice_name.strip():
@@ -600,19 +784,73 @@ def discard_return_invoice(invoice_name):
     return {"discarded": True}
 
 
-@frappe.whitelist()
+RECEIPT_EMAILS_PER_USER_PER_HOUR = 60
+RECEIPT_MESSAGE_MAX_LENGTH = 1000
+
+
+def _clean_receipt_recipient(recipient):
+    """Return a single valid recipient address or raise."""
+    recipient = (recipient or "").strip()
+    if not recipient:
+        frappe.throw(_("Recipient email is required"))
+    if any(separator in recipient for separator in (",", ";", "\n", "\r")):
+        frappe.throw(_("Send the receipt to one email address at a time."))
+    if not validate_email_address(recipient):
+        frappe.throw(_("{0} is not a valid email address.").format(escape_html(recipient)))
+    return recipient
+
+
+def _clean_receipt_message(content):
+    """Return the cashier's note as escaped HTML, or the default message."""
+    content = (content or "").strip()
+    if not content:
+        return _("Please find your invoice attached.")
+    if len(content) > RECEIPT_MESSAGE_MAX_LENGTH:
+        frappe.throw(
+            _("The message can be at most {0} characters.").format(RECEIPT_MESSAGE_MAX_LENGTH)
+        )
+    return escape_html(content).replace("\r\n", "\n").replace("\n", "<br>")
+
+
+def _check_receipt_email_rate():
+    """Limit how many receipts one user can email per hour.
+
+    Counted from the Email Queue so the limit works the same on every
+    supported Frappe version and is per user, not per shop IP address.
+    """
+    sent_last_hour = frappe.db.count(
+        "Email Queue",
+        {
+            "owner": frappe.session.user,
+            "reference_doctype": "POS Invoice",
+            "creation": (">", add_to_date(now_datetime(), hours=-1)),
+        },
+    )
+    if sent_last_hour >= RECEIPT_EMAILS_PER_USER_PER_HOUR:
+        frappe.throw(
+            _("Too many receipt emails in the last hour. Please try again later."),
+            frappe.RateLimitExceededError,
+        )
+
+
+@frappe.whitelist(methods=["POST"])
 def email_invoice(invoice_name, recipient, content=""):
     """Email a POS Invoice receipt as PDF to the given recipient."""
+    if not invoice_name or not frappe.db.exists("POS Invoice", invoice_name):
+        frappe.throw(_("Invoice {0} does not exist").format(invoice_name))
+
     if not frappe.has_permission("POS Invoice", "read", invoice_name):
         frappe.throw(
             _("You do not have permission to view this invoice."),
             frappe.PermissionError,
         )
 
-    if not recipient or not recipient.strip():
-        frappe.throw(_("Recipient email is required"))
-
     invoice = frappe.get_doc("POS Invoice", invoice_name)
+    validate_pos_access(invoice.pos_profile)
+
+    recipient = _clean_receipt_recipient(recipient)
+    message = _clean_receipt_message(content)
+    _check_receipt_email_rate()
 
     # Determine print format from POS Profile or fallback
     print_format = None
@@ -621,24 +859,23 @@ def email_invoice(invoice_name, recipient, content=""):
     if not print_format:
         print_format = frappe.db.get_single_value("Print Settings", "print_format") or "Standard"
 
-    subject = _("Invoice {0}").format(invoice_name)
-    message = content.strip() if content and content.strip() else _("Please find your invoice attached.")
+    subject = _("Invoice {0}").format(invoice.name)
 
-    attachments = [frappe.attach_print("POS Invoice", invoice_name, print_format=print_format)]
+    attachments = [frappe.attach_print("POS Invoice", invoice.name, print_format=print_format)]
 
     frappe.sendmail(
-        recipients=[recipient.strip()],
+        recipients=[recipient],
         subject=subject,
         message=message,
         reference_doctype="POS Invoice",
-        reference_name=invoice_name,
+        reference_name=invoice.name,
         attachments=attachments,
     )
 
-    return {"success": True, "message": _("Email sent to {0}").format(recipient.strip())}
+    return {"success": True, "message": _("Email sent to {0}").format(recipient)}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def create_manual_return(customer, pos_profile, items, mode_of_payment):
     """Create and submit a return POS Invoice from manually entered items.
 
@@ -653,6 +890,7 @@ def create_manual_return(customer, pos_profile, items, mode_of_payment):
         if not items:
             frappe.throw(_("At least one item is required for a return"))
 
+        validate_cashier_shift(pos_profile)
         profile = frappe.get_doc("POS Profile", pos_profile)
         mode_of_payment = _get_allowed_return_payment(profile, mode_of_payment)
 

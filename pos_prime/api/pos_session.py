@@ -7,9 +7,12 @@ from frappe.utils import flt, nowdate, nowtime
 import json
 import erpnext
 from pos_prime.api._utils import (
+    get_running_close,
     is_pos_manager,
+    lock_opening_entry,
     validate_doctype_permissions,
     validate_pos_access,
+    validate_pos_invoice_mode,
     validate_pos_document_access,
     validate_pos_payment_accounts,
 )
@@ -20,6 +23,47 @@ def _erpnext_major_version():
         return int(erpnext.__version__.split(".")[0])
     except (AttributeError, TypeError, ValueError):
         return 15
+
+
+def _in_test():
+    return bool(getattr(frappe, "in_test", False) or frappe.flags.in_test)
+
+
+def _get_usable_openings(user):
+    """Open shifts of a cashier, without those a background job is closing.
+
+    A failed close stays in the list so that the cashier can close it again.
+    """
+    openings = frappe.get_list(
+        "POS Opening Entry",
+        filters={"user": user, "status": "Open", "docstatus": 1},
+        fields=["name", "pos_profile", "company", "pos_closing_entry"],
+    )
+    usable = []
+    for opening in openings:
+        closing = get_running_close(opening)
+        opening.pop("pos_closing_entry", None)
+        if not closing or closing.status != "Queued":
+            usable.append(opening)
+    return usable
+
+
+def _validate_previous_shift_closed(pos_profile):
+    for opening in frappe.get_all(
+        "POS Opening Entry",
+        filters={"status": "Open", "docstatus": 1},
+        or_filters={"pos_profile": pos_profile, "user": frappe.session.user},
+        fields=["pos_closing_entry"],
+    ):
+        closing = get_running_close(opening)
+        if closing and closing.status == "Queued":
+            frappe.throw(
+                _(
+                    "The last shift is still closing in the background. Try again in a minute. "
+                    "If it does not finish, ask a manager to check POS Closing Entry {0}."
+                ).format(closing.name),
+                title=_("Shift Is Closing"),
+            )
 
 
 def _build_payment_summary(opening, closing_entry):
@@ -144,12 +188,7 @@ def get_opening_data():
     user = frappe.session.user
 
     # Check for existing open entry
-    existing_entries = frappe.get_list(
-        "POS Opening Entry",
-        filters={"user": user, "status": "Open", "docstatus": 1},
-        fields=["name", "pos_profile", "company"],
-        limit_page_length=1,
-    )
+    existing_entries = _get_usable_openings(user)
     existing = existing_entries[0] if existing_entries else None
 
     # Get available POS Profiles
@@ -223,15 +262,10 @@ def check_opening_entry(user=""):
             _("You can only check your own POS opening entry."),
             frappe.PermissionError,
         )
-    entries = frappe.get_list(
-        "POS Opening Entry",
-        filters={"user": user, "docstatus": 1, "status": "Open"},
-        fields=["name", "pos_profile", "company"],
-    )
-    return entries
+    return _get_usable_openings(user)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def create_opening_entry(pos_profile, company, balance_details):
     """Create a new POS Opening Entry."""
     validate_pos_access(
@@ -239,6 +273,8 @@ def create_opening_entry(pos_profile, company, balance_details):
         permissions=("create", "submit"),
         doctype="POS Opening Entry",
     )
+    validate_pos_invoice_mode()
+    _validate_previous_shift_closed(pos_profile)
     if isinstance(balance_details, str):
         balance_details = json.loads(balance_details)
     if not isinstance(balance_details, list):
@@ -399,7 +435,7 @@ def get_opening_entry_detail(entry_name):
     }
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def close_shift(opening_entry, closing_amounts=None):
     """Create a POS Closing Entry using ERPNext's built-in logic.
 
@@ -424,13 +460,15 @@ def close_shift(opening_entry, closing_amounts=None):
         permissions=("create", "submit"),
     )
 
-    # Serialize close attempts for this shift. ERPNext commits after synchronous
-    # consolidation, and queued closes persist before the request releases the
-    # lock, so a second request will observe the same closing document.
-    frappe.db.sql(
-        "SELECT name FROM `tabPOS Opening Entry` WHERE name = %s FOR UPDATE",
-        (opening_entry,),
-    )
+    # Serialize close attempts and running sales for this shift. ERPNext commits
+    # after synchronous consolidation, and queued closes persist before the
+    # request releases the lock, so a second request will observe the same
+    # closing document. Nothing is written yet: ending this read transaction
+    # makes the lock its first statement, so a bill that was being saved while
+    # we waited is included below.
+    if not _in_test():
+        frappe.db.rollback()
+    lock_opening_entry(opening_entry)
     opening.reload()
     _validate_opening_access(opening)
 
@@ -525,5 +563,11 @@ def close_shift(opening_entry, closing_amounts=None):
     closing.insert()
     closing.submit()
     closing.reload()
+    if closing.status in ("Queued", "Failed"):
+        # The background job links the shift only when it is done. Link it now so
+        # that no new bill can slip in behind the closing.
+        frappe.db.set_value(
+            "POS Opening Entry", opening_entry, "pos_closing_entry", closing.name
+        )
 
     return {"name": closing.name, "status": closing.status}

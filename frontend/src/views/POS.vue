@@ -153,6 +153,7 @@ onMounted(async () => {
                 is_free_item: item.is_free_item || false,
                 pricing_rules: item.pricing_rules || null,
                 price_list_rate: item.price_list_rate ?? null,
+        manual_rate: true,
                 discount_percentage: item.discount_percentage || 0,
                 discount_amount: item.discount_amount || 0,
               })),
@@ -226,6 +227,14 @@ watch(
         serialDisplay.clearDisplay()
       }, 5000)
     }
+  }
+)
+
+// A customer can have their own prices
+watch(
+  () => customerStore.customer?.name,
+  () => {
+    if (cartStore.items.length > 0) cartStore.flushTaxCalculation()
   }
 )
 
@@ -409,6 +418,8 @@ async function resumeDraft(invoiceName: string) {
 
     // Add items to cart
     for (const item of draft.items || []) {
+      // The server works out free items again from the pricing rules
+      if (item.is_free_item) continue
       const catalogItem = itemsStore.allItems.find((candidate) => candidate.item_code === item.item_code)
       cartStore.items.push({
         item_code: item.item_code,

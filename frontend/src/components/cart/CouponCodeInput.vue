@@ -6,10 +6,12 @@ import { ref } from 'vue'
 import { call } from 'frappe-ui'
 import { useCartStore } from '@/stores/cart'
 import { useCustomerStore } from '@/stores/customer'
+import { usePosSessionStore } from '@/stores/posSession'
 import { Tag, X, Check, Loader2 } from 'lucide-vue-next'
 
 const cartStore = useCartStore()
 const customerStore = useCustomerStore()
+const sessionStore = usePosSessionStore()
 const input = ref('')
 const applying = ref(false)
 const error = ref('')
@@ -24,6 +26,7 @@ async function applyCoupon() {
     const result = await call('pos_prime.api.taxes.validate_coupon_code', {
       coupon_code: code,
       customer: customerStore.customer?.name || undefined,
+      pos_profile: sessionStore.posProfile || undefined,
     })
     // ERPNext expects the document name, not the coupon_code field
     cartStore.setCouponCode(result.name)

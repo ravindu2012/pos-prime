@@ -16,9 +16,122 @@ concurrency:
 
 jobs:
   server-tests:
-    name: Frappe / ERPNext v16
+    name: Frappe / ERPNext v${{ matrix.frappe }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      # A failure on one Frappe version must not hide the result on the others.
+      fail-fast: false
+      matrix:
+        include:
+          # Python, Node and MariaDB follow what Frappe's own CI uses for each branch.
+          - frappe: "14"
+            python: "3.10"
+            node: "16"
+            mariadb: "10.6"
+          - frappe: "15"
+            python: "3.11"
+            node: "18"
+            mariadb: "10.6"
+          - frappe: "16"
+            python: "3.14"
+            node: "24"
+            mariadb: "11.8"
+    services:
+      redis-cache:
+        image: redis:alpine
+        ports:
+          - 13000:6379
+      redis-queue:
+        image: redis:alpine
+        ports:
+          - 11000:6379
+      mariadb:
+        image: mariadb:${{ matrix.mariadb }}
+        env:
+          MARIADB_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=2s
+          --health-retries=3
+          --tmpfs=/var/lib/mysql:rw,noexec,nosuid,size=2g
+
+    steps:
+      - name: Clone
+        uses: actions/checkout@v6
+
+      - name: Find tests
+        run: |
+          echo "Finding tests"
+          grep -rn "def test" pos_prime/tests > /dev/null
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+          check-latest: true
+
+      - name: Install MariaDB client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes mariadb-client
+          # The Ubuntu client requires TLS by default. The MariaDB 10.6 service
+          # used for Frappe v14/v15 has none, and Frappe shells out to this
+          # client when it creates the site, so set it for every call.
+          printf '[client]\nskip-ssl\n' > ~/.my.cnf
+
+      - name: Initialize bench
+        run: |
+          pip install frappe-bench
+          bench init \
+            --frappe-branch version-${{ matrix.frappe }} \
+            --skip-redis-config-generation \
+            --skip-assets \
+            --python "$(which python)" \
+            ~/frappe-bench
+          mariadb --host 127.0.0.1 --port 3306 -u root -proot \
+            -e "SET GLOBAL character_set_server = 'utf8mb4'"
+          mariadb --host 127.0.0.1 --port 3306 -u root -proot \
+            -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
+
+      - name: Install ERPNext and POS Prime
+        working-directory: /home/runner/frappe-bench
+        env:
+          CI: "Yes"
+        run: |
+          bench get-app --branch version-${{ matrix.frappe }} erpnext
+          bench get-app pos_prime "$GITHUB_WORKSPACE"
+          bench setup requirements --dev
+          bench new-site \
+            --db-root-password root \
+            --admin-password admin \
+            test_site
+          bench --site test_site install-app erpnext
+          bench --site test_site install-app pos_prime
+          bench build --app pos_prime
+
+      - name: Run server tests
+        working-directory: /home/runner/frappe-bench
+        env:
+          TYPE: server
+        run: |
+          bench --site test_site set-config allow_tests true
+          bench --site test_site run-tests --app pos_prime
+
+  e2e:
+    name: Playwright / ERPNext v16
+    # Playwright 1.58 has no browser build for the Ubuntu release behind ubuntu-latest.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
     services:
       redis-cache:
         image: redis:alpine
@@ -44,11 +157,6 @@ jobs:
     steps:
       - name: Clone
         uses: actions/checkout@v6
-
-      - name: Find tests
-        run: |
-          echo "Finding tests"
-          grep -rn "def test" pos_prime/tests > /dev/null
 
       - name: Setup Python
         uses: actions/setup-python@v6
@@ -88,20 +196,54 @@ jobs:
         run: |
           bench get-app --branch version-16 erpnext
           bench get-app pos_prime "$GITHUB_WORKSPACE"
-          bench setup requirements --dev
           bench new-site \
             --db-root-password root \
             --admin-password admin \
             test_site
           bench --site test_site install-app erpnext
           bench --site test_site install-app pos_prime
-          bench build --app pos_prime
+          bench build
 
-      - name: Run server tests
+      - name: Seed test data
+        working-directory: /home/runner/frappe-bench/sites
+        run: ../env/bin/python "$GITHUB_WORKSPACE/.github/scripts/seed_e2e.py" test_site
+
+      - name: Start site
         working-directory: /home/runner/frappe-bench
-        env:
-          TYPE: server
         run: |
-          bench --site test_site set-config allow_tests true
-          bench --site test_site run-tests --app pos_prime
+          bench use test_site
+          bench --site test_site set-config host_name http://localhost:8000
+          nohup bench serve --port 8000 --noreload > /tmp/bench-serve.log 2>&1 &
+          for _ in $(seq 1 60); do
+            curl -fsS http://localhost:8000/api/method/ping && exit 0
+            sleep 2
+          done
+          cat /tmp/bench-serve.log
+          exit 1
 
+      - name: Install Playwright
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run Playwright tests
+        working-directory: frontend
+        env:
+          V16_URL: http://localhost:8000
+        run: npx playwright test --project=v16
+
+      - name: Upload Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Show server log
+        if: ${{ failure() }}
+        run: cat /tmp/bench-serve.log

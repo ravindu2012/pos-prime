@@ -4,6 +4,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { call } from 'frappe-ui'
+import { useCartStore } from '@/stores/cart'
 import type { PaymentEntry, POSInvoice, InvoiceOptions } from '@/types'
 
 export const usePaymentStore = defineStore('payment', () => {
@@ -96,7 +97,12 @@ export const usePaymentStore = defineStore('payment', () => {
   } & Partial<InvoiceOptions>) {
     submitting.value = true
     try {
-      const data = await call('pos_prime.api.invoices.create_pos_invoice', args)
+      const cartStore = useCartStore()
+      const data = await call('pos_prime.api.invoices.create_pos_invoice', {
+        ...args,
+        request_id: cartStore.getCheckoutRequestId(args),
+      })
+      cartStore.clearCheckoutRequestId()
       lastInvoice.value = data
       return data
     } catch (e) {

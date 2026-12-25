@@ -192,7 +192,12 @@ async function handleBarcodeScan(barcode: string) {
       }
       return
     }
-    cartStore.addItem(result, settingsStore.validateStockOnSave)
+    cartStore.addItem(result, settingsStore.validateStockOnSave, {
+      uom: result.barcode_uom || undefined,
+      conversionFactor: result.barcode_conversion_factor || 1,
+      batchNo: result.batch_no || null,
+      serialNo: result.serial_no || null,
+    })
     if (needsTransition) {
       step.value = 'scanning'
       // Wait for out-in transition (250ms) + mount before calling exposed method
