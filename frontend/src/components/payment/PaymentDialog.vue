@@ -436,22 +436,18 @@ const numpadKeys = ['1','2','3','4','5','6','7','8','9','.','0','DEL']
         <div class="relative bg-white dark:bg-gray-900 w-full sm:max-w-md sm:rounded-2xl sm:shadow-2xl dark:sm:shadow-black/30 max-h-[100dvh] sm:max-h-[92vh] flex flex-col overflow-hidden rounded-t-2xl animate-slide-up sm:animate-scale-in">
 
           <!-- Header with Grand Total -->
-          <div class="bg-gradient-to-br from-gray-800 to-gray-900 text-white px-5 pt-4 pb-5 relative overflow-hidden">
-            <!-- Decorative circles -->
-            <div class="absolute -top-8 -right-8 w-32 h-32 bg-white/5 rounded-full" />
-            <div class="absolute -bottom-4 -left-4 w-20 h-20 bg-white/5 rounded-full" />
-
+          <div class="bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 border-b border-gray-200 dark:border-gray-700 px-5 pt-4 pb-4 shrink-0">
             <div class="relative">
               <div class="flex items-center justify-between mb-4">
                 <div class="flex items-center gap-2">
-                  <div class="w-8 h-8 bg-white/10 rounded-lg flex items-center justify-center">
+                  <div class="w-8 h-8 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-lg flex items-center justify-center">
                     <Banknote :size="18" />
                   </div>
-                  <span class="text-sm font-medium text-white/80">{{ __('Payment') }}</span>
+                  <span class="text-sm font-semibold">{{ __('Payment') }}</span>
                 </div>
                 <button
                   @click="paymentStore.closePaymentDialog()"
-                  class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors"
+                  class="w-8 h-8 rounded-lg text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700 flex items-center justify-center transition-colors"
                   aria-label="Close payment dialog"
                 >
                   <X :size="16" />
@@ -460,55 +456,55 @@ const numpadKeys = ['1','2','3','4','5','6','7','8','9','.','0','DEL']
 
               <!-- Grand Total -->
               <div class="text-center mb-3">
-                <div class="text-xs text-white/50 uppercase tracking-wider mb-1">{{ __('Grand Total') }}</div>
+                <div class="text-xs text-gray-500 dark:text-gray-400 mb-1">{{ __('Grand Total') }}</div>
                 <div class="text-3xl font-bold tracking-tight">
                   {{ formatCurrency(effectiveGrandTotal) }}
                 </div>
-                <div v-if="storeCreditAppliedAmount > 0 || loyaltyRedemptionAmount > 0" class="text-[10px] mt-0.5">
-                  <span class="line-through text-white/30 mr-1">{{ formatCurrency(cartStore.roundedTotal) }}</span>
-                  <span v-if="storeCreditAppliedAmount > 0" class="text-emerald-300 mr-1">-{{ formatCurrency(storeCreditAppliedAmount) }} {{ __('credit') }}</span>
-                  <span v-if="loyaltyRedemptionAmount > 0" class="text-violet-300">-{{ formatCurrency(loyaltyRedemptionAmount) }} {{ __('loyalty') }}</span>
+                <div v-if="storeCreditAppliedAmount > 0 || loyaltyRedemptionAmount > 0" class="text-xs mt-0.5">
+                  <span class="line-through text-gray-400 dark:text-gray-500 mr-1">{{ formatCurrency(cartStore.roundedTotal) }}</span>
+                  <span v-if="storeCreditAppliedAmount > 0" class="text-green-700 dark:text-green-400 mr-1">-{{ formatCurrency(storeCreditAppliedAmount) }} {{ __('credit') }}</span>
+                  <span v-if="loyaltyRedemptionAmount > 0" class="text-violet-600 dark:text-violet-400">-{{ formatCurrency(loyaltyRedemptionAmount) }} {{ __('loyalty') }}</span>
                 </div>
               </div>
 
               <!-- Customer Credit Info -->
               <div
                 v-if="customerStore.customer && (customerStore.outstanding > 0 || customerStore.creditLimit > 0)"
-                class="text-xs mb-3 bg-white/10 rounded-lg px-3 py-2 space-y-1"
+                class="text-xs mb-3 bg-gray-100 dark:bg-gray-700/50 rounded-lg px-3 py-2 space-y-1"
               >
                 <div class="flex items-center gap-3">
-                  <div v-if="customerStore.outstanding > 0" class="flex items-center gap-1 text-amber-300">
+                  <div v-if="customerStore.outstanding > 0" class="flex items-center gap-1 text-amber-700 dark:text-amber-400">
                     <AlertTriangle :size="12" />
                     <span>{{ __('Outstanding') }}: {{ formatCurrency(customerStore.outstanding) }}</span>
                   </div>
-                  <div v-if="customerStore.creditLimit > 0" class="text-white/60">
+                  <div v-if="customerStore.creditLimit > 0" class="text-gray-500 dark:text-gray-400">
                     {{ __('Credit Limit') }}: {{ formatCurrency(customerStore.creditLimit) }}
                   </div>
                   <div
                     v-if="customerStore.creditLimit > 0 && customerStore.outstanding > customerStore.creditLimit"
-                    class="text-red-300 font-semibold"
+                    class="text-red-600 dark:text-red-400 font-semibold"
                   >
                     {{ __('Exceeded!') }}
                   </div>
                 </div>
-                <div v-if="remainingCreditLimit > 0" class="flex items-center gap-1 text-green-300">
+                <div v-if="remainingCreditLimit > 0" class="flex items-center gap-1 text-green-700 dark:text-green-400">
                   <span>{{ __('Available Credit') }}: {{ formatCurrency(remainingCreditLimit) }}</span>
                 </div>
               </div>
 
               <!-- Payment Progress Bar -->
-              <div class="relative h-1.5 bg-white/10 rounded-full overflow-hidden">
+              <div class="relative h-1.5 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
                 <div
                   class="absolute inset-y-0 left-0 rounded-full transition-all duration-500 ease-out"
-                  :class="paidPercentage >= 100 ? 'bg-green-400' : 'bg-blue-400'"
+                  :class="paidPercentage >= 100 ? 'bg-green-500' : 'bg-blue-500'"
                   :style="{ width: `${paidPercentage}%` }"
                 />
               </div>
-              <div class="flex justify-between text-[10px] text-white/40 mt-1">
+              <div class="flex justify-between text-xs text-gray-500 dark:text-gray-400 mt-1">
                 <span>{{ formatCurrency(paymentStore.totalPaid) }} {{ __('paid') }}</span>
                 <span v-if="remaining > 0">{{ formatCurrency(remaining) }} {{ __('remaining') }}</span>
-                <span v-else-if="change > 0" class="text-green-300">{{ formatCurrency(change) }} {{ __('change') }}</span>
-                <span v-else class="text-green-300">{{ __('Fully paid') }}</span>
+                <span v-else-if="change > 0" class="text-green-700 dark:text-green-400">{{ formatCurrency(change) }} {{ __('change') }}</span>
+                <span v-else class="text-green-700 dark:text-green-400">{{ __('Fully paid') }}</span>
               </div>
             </div>
           </div>
