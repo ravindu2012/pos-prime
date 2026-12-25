@@ -10,6 +10,7 @@ from pos_prime.api._utils import (
     is_pos_manager,
     validate_doctype_permissions,
     validate_pos_access,
+    validate_pos_invoice_mode,
     validate_pos_document_access,
     validate_pos_payment_accounts,
 )
@@ -239,6 +240,7 @@ def create_opening_entry(pos_profile, company, balance_details):
         permissions=("create", "submit"),
         doctype="POS Opening Entry",
     )
+    validate_pos_invoice_mode()
     if isinstance(balance_details, str):
         balance_details = json.loads(balance_details)
     if not isinstance(balance_details, list):

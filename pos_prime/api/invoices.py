@@ -7,8 +7,12 @@ from frappe.utils import flt
 import json
 
 from pos_prime.api._utils import (
+    REQUEST_ID_FIELD,
     apply_item_discount_policy,
     build_item_dict,
+    clean_request_id,
+    get_invoice_for_request,
+    validate_pos_invoice_mode,
     set_invoice_optional_fields,
     format_invoice_response,
     validate_pos_access,
@@ -88,6 +92,8 @@ def create_pos_invoice(
     store_credit_amount=0,
     # Sales team
     sales_team=None,
+    # Same ID on a repeated request returns the first bill
+    request_id=None,
 ):
     """Create and submit a POS Invoice with full feature support.
 
@@ -99,6 +105,14 @@ def create_pos_invoice(
         permissions=("create", "submit"),
         doctype="POS Invoice",
     )
+
+    request_id = clean_request_id(request_id)
+    existing = get_invoice_for_request(request_id, pos_profile)
+    if existing:
+        return format_invoice_response(existing)
+
+    if not is_return:
+        validate_pos_invoice_mode()
 
     if isinstance(items, str):
         items = json.loads(items)
@@ -139,6 +153,7 @@ def create_pos_invoice(
             "apply_discount_on": apply_discount_on or profile.apply_discount_on or "Grand Total",
             "ignore_pricing_rule": 1 if profile.ignore_pricing_rule else 0,
             "disable_rounded_total": 1 if profile.disable_rounded_total else 0,
+            REQUEST_ID_FIELD: request_id,
         }
     )
 
@@ -344,7 +359,16 @@ def create_pos_invoice(
     validate_supplemental_settlement(invoice)
     configure_pos_settlement(invoice)
 
-    invoice.insert()
+    try:
+        invoice.insert()
+    except frappe.UniqueValidationError:
+        # The same checkout arrived twice at once and the other request won.
+        frappe.db.rollback()
+        existing = get_invoice_for_request(request_id, pos_profile)
+        if not existing:
+            raise
+        frappe.clear_messages()
+        return format_invoice_response(existing)
     invoice.submit()
 
     return format_invoice_response(invoice)

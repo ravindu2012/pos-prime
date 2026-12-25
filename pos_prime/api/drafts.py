@@ -6,6 +6,9 @@ from frappe import _
 import json
 
 from pos_prime.api._utils import (
+    REQUEST_ID_FIELD,
+    clean_request_id,
+    validate_pos_invoice_mode,
     apply_item_discount_policy,
     build_item_dict,
     set_invoice_optional_fields,
@@ -332,6 +335,8 @@ def update_and_submit_draft(
     store_credit_amount=0,
     # Sales team
     sales_team=None,
+    # Same ID on a repeated request returns the first bill
+    request_id=None,
 ):
     """Update a draft invoice with all fields and submit it."""
     if isinstance(items, str):
@@ -345,16 +350,29 @@ def update_and_submit_draft(
     if not items:
         frappe.throw(_("Items cannot be empty"))
 
-    invoice = frappe.get_doc("POS Invoice", invoice_name)
+    request_id = clean_request_id(request_id)
+    # Lock the draft so a repeated request waits for the first one to finish.
+    invoice = frappe.get_doc("POS Invoice", invoice_name, for_update=True)
     validate_pos_document_access(
         invoice,
         permissions=("write", "submit"),
         owner_field="owner",
     )
 
+    if (
+        request_id
+        and invoice.docstatus == 1
+        and invoice.get(REQUEST_ID_FIELD) == request_id
+    ):
+        # Leave the snapshot taken before the first request committed.
+        frappe.db.rollback()
+        return format_invoice_response(frappe.get_doc("POS Invoice", invoice_name))
+
     if invoice.docstatus != 0:
         frappe.throw(_("Invoice {0} is not a draft").format(invoice_name))
 
+    validate_pos_invoice_mode()
+    invoice.set(REQUEST_ID_FIELD, request_id)
     invoice.customer = customer
 
     # Clear and re-add items

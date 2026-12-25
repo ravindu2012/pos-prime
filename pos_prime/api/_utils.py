@@ -95,6 +95,58 @@ def validate_pos_document_access(
         validate_document_owner(doc, owner_field)
 
 
+def validate_pos_invoice_mode():
+    """Stop early when ERPNext is set to refuse POS Invoices.
+
+    ERPNext v16 defaults POS Settings > Invoice Type to "Sales Invoice", which
+    rejects every POS Prime sale. Older versions do not have the field.
+    """
+    if not frappe.get_meta("POS Settings").has_field("invoice_type"):
+        return
+    invoice_type = frappe.db.get_single_value("POS Settings", "invoice_type")
+    if invoice_type != "POS Invoice":
+        frappe.throw(
+            _(
+                "POS Prime needs POS Settings > Invoice Type to be 'POS Invoice', but it is '{0}'. "
+                "Ask a manager to close any open POS shift, change this setting, and try again."
+            ).format(invoice_type or _("not set")),
+            title=_("Wrong POS Invoice Type"),
+        )
+
+
+REQUEST_ID_FIELD = "pos_prime_request_id"
+
+
+def clean_request_id(request_id):
+    """Validate the key a client sends so a repeated checkout makes one bill."""
+    if not request_id:
+        return None
+    if not isinstance(request_id, str) or len(request_id) > 140:
+        frappe.throw(_("Invalid checkout request ID."))
+    return request_id.strip() or None
+
+
+def get_invoice_for_request(request_id, pos_profile):
+    """Return the submitted POS Invoice already made by this checkout, if any."""
+    if not request_id:
+        return None
+    existing = frappe.db.get_value(
+        "POS Invoice",
+        {REQUEST_ID_FIELD: request_id},
+        ["name", "owner", "pos_profile", "docstatus"],
+        as_dict=True,
+    )
+    if not existing:
+        return None
+    if (
+        existing.owner != frappe.session.user
+        or existing.pos_profile != pos_profile
+        or existing.docstatus != 1
+    ):
+        frappe.throw(_("This checkout request ID was already used."))
+    return frappe.get_doc("POS Invoice", existing.name)
+
+
 def safe_float(value, default=0):
     """Safely convert a value to float, returning default on failure."""
     try:
