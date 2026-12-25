@@ -1,6 +1,7 @@
 # Copyright (c) 2026, Ravindu Gajanayaka
 # Licensed under GPLv3. See license.txt
 
+import erpnext
 import frappe
 
 from pos_prime.api.orders import create_return_invoice, preview_return, submit_return_invoice
@@ -10,8 +11,20 @@ from pos_prime.tests.counter import ITEM, CounterTestCase
 class TestReturnFlows(CounterTestCase):
 	def setUp(self):
 		super().setUp()
+		self.v14 = erpnext.__version__.startswith("14.")
 		self.update_profile(allow_partial_payment=1)
 		self.open_shift()
+
+	def skip_on_v14(self):
+		if self.v14:
+			self.skipTest("ERPNext v14 cannot refund less than the returned value")
+
+	def test_v14_explains_an_underpaid_return(self):
+		if not self.v14:
+			self.skipTest("ERPNext v14 only")
+		bill = self.sell(paid=20)
+		with self.assertRaisesRegex(frappe.ValidationError, "cannot refund less"):
+			create_return_invoice(bill["name"])
 
 	def give_back(self, bill, qty):
 		draft = create_return_invoice(bill["name"])
@@ -29,10 +42,12 @@ class TestReturnFlows(CounterTestCase):
 		return self.sell(paid=paid, items=[{"item_code": ITEM, "qty": qty, "rate": 100}], **kwargs)
 
 	def test_refund_is_capped_at_the_amount_paid(self):
+		self.skip_on_v14()
 		bill = self.sell(paid=20)
 		self.assertEqual(self.refund(self.give_back(bill, 1)), -20)
 
 	def test_part_returns_never_refund_more_than_paid(self):
+		self.skip_on_v14()
 		bill = self.sell_qty(2, paid=120)
 		# 120 of 200 was paid. The item they keep is worth 100, so 20 goes back first.
 		self.assertEqual(self.refund(self.give_back(bill, 1)), -20)
@@ -43,6 +58,7 @@ class TestReturnFlows(CounterTestCase):
 		self.assertEqual(self.refund(self.give_back(bill, 1)), -100)
 
 	def test_unpaid_bill_refunds_nothing(self):
+		self.skip_on_v14()
 		bill = self.sell(paid=0)
 		self.assertEqual(self.refund(self.give_back(bill, 1)), 0)
 
@@ -74,6 +90,7 @@ class TestReturnFlows(CounterTestCase):
 			create_return_invoice(bill["name"])
 
 	def test_preview_matches_the_submitted_refund(self):
+		self.skip_on_v14()
 		bill = self.sell_qty(2, paid=120)
 		full = preview_return(bill["name"])
 		self.assertEqual(full["refund_amount"], 120)
