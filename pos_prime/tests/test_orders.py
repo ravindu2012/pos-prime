@@ -232,9 +232,7 @@ class TestReturnOrderQueries(TestCase):
 
 class TestReturnDraftLifecycle(TestCase):
 	@patch.object(orders, "_format_order_response", return_value={"name": "RETURN-1"})
-	@patch(
-		"erpnext.accounts.doctype.pos_invoice.pos_invoice.make_sales_return"
-	)
+	@patch.object(orders, "_make_return_draft")
 	@patch.object(orders, "validate_pos_access")
 	@patch.object(orders.frappe, "get_doc")
 	@patch.object(orders.frappe.db, "exists", return_value=True)
@@ -243,7 +241,7 @@ class TestReturnDraftLifecycle(TestCase):
 		_exists,
 		get_doc,
 		_validate_access,
-		make_sales_return,
+		make_return_draft,
 		_format_response,
 	):
 		source = frappe._dict(
@@ -256,7 +254,7 @@ class TestReturnDraftLifecycle(TestCase):
 		)
 		return_doc = Mock()
 		get_doc.return_value = source
-		make_sales_return.return_value = return_doc
+		make_return_draft.return_value = return_doc
 
 		result = orders.create_return_invoice("POS-INV-1")
 

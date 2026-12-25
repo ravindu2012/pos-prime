@@ -2,7 +2,7 @@
 <!-- Licensed under GPLv3. See license.txt -->
 
 <script setup lang="ts">
-import { ref, computed, watch } from "vue";
+import { ref, computed, watch, onMounted, onUnmounted } from "vue";
 import { useSettingsStore } from "@/stores/settings";
 import { useCurrency } from "@/composables/useCurrency";
 import { call } from "frappe-ui";
@@ -65,9 +65,53 @@ watch(returnPaymentMethods, (methods) => {
 	}
 });
 
-const returnTotal = computed(() =>
-	returnItems.value.reduce((sum, item) => sum + item.return_qty * item.rate, 0),
-);
+// The server knows discounts, taxes, earlier returns and what was really paid.
+const preview = ref<{ return_total: number; refund_amount: number } | null>(null);
+const ready = ref(false);
+let previewTimer: ReturnType<typeof setTimeout> | null = null;
+let previewId = 0;
+
+async function loadPreview(initial = false) {
+	const currentId = ++previewId;
+	try {
+		const data = await call("pos_prime.api.orders.preview_return", {
+			source_invoice: props.order.name,
+			items: initial
+				? undefined
+				: returnItems.value.map((item) => ({
+						source_row_name: item.source_row_name,
+						qty: Number(item.return_qty) || 0,
+					})),
+		});
+		if (currentId !== previewId) return;
+		if (initial) {
+			returnItems.value = returnItems.value
+				.map((item) => {
+					const left = Number(data.remaining[item.source_row_name]) || 0;
+					return { ...item, max_qty: left, return_qty: left };
+				})
+				.filter((item) => item.max_qty > 0);
+			ready.value = true;
+		}
+		preview.value = data;
+	} catch (e: any) {
+		if (currentId !== previewId) return;
+		preview.value = null;
+		error.value = e.messages?.[0] || e.message || __("Failed to calculate the refund");
+	}
+}
+
+function schedulePreview() {
+	preview.value = null;
+	if (previewTimer) clearTimeout(previewTimer);
+	previewTimer = setTimeout(() => loadPreview(), 300);
+}
+
+onMounted(() => loadPreview(true));
+onUnmounted(() => {
+	previewId++;
+	if (previewTimer) clearTimeout(previewTimer);
+});
 
 const loading = ref(false);
 const error = ref("");
@@ -236,7 +280,7 @@ async function processReturn() {
 				</div>
 
 				<!-- Return items -->
-				<div class="space-y-2">
+				<div v-if="ready" class="space-y-2">
 					<div
 						v-for="(item, index) in returnItems"
 						:key="item.source_row_name"
@@ -264,6 +308,7 @@ async function processReturn() {
 								>
 								<input
 									v-model.number="returnItems[index].return_qty"
+									@input="schedulePreview"
 									type="number"
 									:min="0"
 									:max="item.max_qty"
@@ -320,8 +365,19 @@ async function processReturn() {
 					<div
 						class="flex justify-between text-sm font-bold text-red-700 dark:text-red-400"
 					>
-						<span>{{ __("Estimated Refund") }}</span>
-						<span>{{ formatCurrency(returnTotal) }}</span>
+						<span>{{ __("Refund to Customer") }}</span>
+						<span>{{ preview ? formatCurrency(preview.refund_amount) : "..." }}</span>
+					</div>
+					<div
+						v-if="preview && preview.refund_amount < preview.return_total"
+						class="mt-1 text-xs text-red-700 dark:text-red-400"
+					>
+						{{
+							__(
+								"Returned goods are worth {0}. Only money paid on this bill beyond the goods kept is refunded.",
+								[formatCurrency(preview.return_total)],
+							)
+						}}
 					</div>
 				</div>
 
@@ -329,6 +385,7 @@ async function processReturn() {
 					@click="processReturn"
 					:disabled="
 						loading ||
+						!preview ||
 						!returnItems.some((item) => item.return_qty > 0) ||
 						!selectedPaymentMethod
 					"
