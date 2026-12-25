@@ -8,6 +8,12 @@ import type { CartItem, Item, TaxRow, InvoiceOptions } from '@/types'
 
 let taxRequestId = 0
 
+function createRequestId(): string {
+  // crypto.randomUUID is missing on plain HTTP sites, getRandomValues is not.
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
 export const useCartStore = defineStore('cart', () => {
   const items = ref<CartItem[]>([])
   const selectedItemIndex = ref<number | null>(null)
@@ -40,6 +46,24 @@ export const useCartStore = defineStore('cart', () => {
   const error = ref<string | null>(null)
   let taxDebounceTimer: ReturnType<typeof setTimeout> | null = null
 
+  // One ID per checkout: a retry of the same cart must not make a second bill.
+  let checkoutId: string | null = null
+  let checkoutFingerprint = ''
+
+  function getCheckoutRequestId(args: { customer: string; items: unknown[] }): string {
+    const fingerprint = JSON.stringify([args.customer, args.items])
+    if (!checkoutId || fingerprint !== checkoutFingerprint) {
+      checkoutId = createRequestId()
+      checkoutFingerprint = fingerprint
+    }
+    return checkoutId
+  }
+
+  function clearCheckoutRequestId() {
+    checkoutId = null
+    checkoutFingerprint = ''
+  }
+
   const subtotal = computed(() =>
     items.value.reduce((sum, item) => sum + item.amount, 0)
   )
@@ -60,7 +84,8 @@ export const useCartStore = defineStore('cart', () => {
     serverGrandTotal.value ?? subtotal.value
   )
 
-  const roundedTotal = computed(() => serverRoundedTotal.value ?? grandTotal.value)
+  // ERPNext returns 0 when rounded totals are disabled; the grand total is payable then.
+  const roundedTotal = computed(() => serverRoundedTotal.value || grandTotal.value)
 
   const totalItems = computed(() =>
     items.value.reduce((sum, item) => sum + item.qty, 0)
@@ -320,6 +345,7 @@ export const useCartStore = defineStore('cart', () => {
       recalcItemAmount(items.value.indexOf(item))
     }
     if (items.value.length === 0) {
+      clearCheckoutRequestId()
       clearTaxData()
       taxCalculating.value = false
       return
@@ -519,6 +545,7 @@ export const useCartStore = defineStore('cart', () => {
       taxDebounceTimer = null
     }
     taxRequestId++
+    clearCheckoutRequestId()
     clearTaxData()
   }
 
@@ -560,6 +587,8 @@ export const useCartStore = defineStore('cart', () => {
     error,
     calculateTaxes,
     flushTaxCalculation,
+    getCheckoutRequestId,
+    clearCheckoutRequestId,
     $reset,
   }
 })

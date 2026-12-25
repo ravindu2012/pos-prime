@@ -14,6 +14,9 @@ override_doctype_class = {
 	"POS Invoice Merge Log": "pos_prime.overrides.pos_invoice_merge_log.POSPrimePOSInvoiceMergeLog",
 }
 
+after_install = "pos_prime.install.after_install"
+before_uninstall = "pos_prime.install.before_uninstall"
+
 app_include_js = "/assets/pos_prime/js/pos_prime.js"
 
 add_to_apps_screen = [
