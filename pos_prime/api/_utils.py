@@ -114,6 +114,70 @@ def validate_pos_invoice_mode():
         )
 
 
+def get_running_close(opening):
+    """Return the background POS Closing Entry that owns this shift, if any."""
+    closing_name = opening.get("pos_closing_entry")
+    if not closing_name:
+        return None
+    return frappe.db.get_value(
+        "POS Closing Entry",
+        {"name": closing_name, "docstatus": 1},
+        ["name", "status"],
+        as_dict=True,
+    )
+
+
+def validate_cashier_shift(pos_profile):
+    """Let a cashier bill only into their own open shift on this profile.
+
+    ERPNext puts a bill into a closing by cashier, profile and time. A bill made
+    by someone else, or after the closing collected its bills, is never closed.
+    The row lock makes a running close and a running sale wait for each other.
+    """
+    filters = {"pos_profile": pos_profile, "status": "Open", "docstatus": 1}
+    name = frappe.db.get_value(
+        "POS Opening Entry", {**filters, "user": frappe.session.user}, "name"
+    )
+    if not name:
+        other_user = frappe.db.get_value("POS Opening Entry", filters, "user")
+        if other_user:
+            frappe.throw(
+                _(
+                    "The open shift on POS Profile {0} belongs to {1}. "
+                    "Use your own POS Profile and open your own shift."
+                ).format(pos_profile, other_user),
+                title=_("Not Your Shift"),
+            )
+        frappe.throw(
+            _("Open a shift on POS Profile {0} before billing.").format(pos_profile),
+            title=_("No Open Shift"),
+        )
+
+    opening = lock_opening_entry(name)
+    if opening.status != "Open" or opening.docstatus != 1 or opening.pos_closing_entry:
+        frappe.throw(
+            _("This shift is being closed. Finish closing it and open a new shift before billing."),
+            title=_("Shift Is Closing"),
+        )
+
+
+def lock_opening_entry(name):
+    """Lock one shift and return its latest committed state."""
+    rows = frappe.db.sql(
+        """
+        SELECT name, user, status, docstatus, pos_closing_entry
+        FROM `tabPOS Opening Entry`
+        WHERE name = %s
+        FOR UPDATE
+        """,
+        (name,),
+        as_dict=True,
+    )
+    if not rows:
+        frappe.throw(_("Opening entry {0} does not exist").format(name))
+    return rows[0]
+
+
 REQUEST_ID_FIELD = "pos_prime_request_id"
 
 
