@@ -316,7 +316,7 @@ async function processReturn() {
 								/>
 							</div>
 							<div
-								class="w-20 text-right text-sm font-medium text-gray-800 dark:text-gray-200"
+								class="min-w-[80px] whitespace-nowrap text-right text-sm font-medium text-gray-800 dark:text-gray-200"
 							>
 								{{ formatCurrency(item.return_qty * item.rate) }}
 							</div>

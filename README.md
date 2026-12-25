@@ -12,6 +12,10 @@ Built for speed, touch screens, and real retail workflows.
 [![Linters](https://github.com/ravindu2012/pos-prime/actions/workflows/linters.yml/badge.svg)](https://github.com/ravindu2012/pos-prime/actions/workflows/linters.yml)
 [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-red)](https://github.com/sponsors/ravindu2012) [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-FFDD00?logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/ravindu2012)
 
+<br>
+
+![POS Prime on a desktop in light and dark mode, and on a phone](screenshots/hero.png)
+
 </div>
 
 ---
@@ -26,6 +30,7 @@ ERPNext's built-in POS is functional but limited. POS Prime is a complete replac
 - **Store credit** — automatically detects customer credit from returns/overpayments, apply at checkout with double-spend prevention
 - **Partial payments & credit limits** — split pay, pay later, with automatic credit limit enforcement
 - **Pricing rule discounts** — promo badges, strikethrough prices, discount labels, coupon codes, and free item rules
+- **Light and dark mode** — follows your ERPNext theme
 - **Resizable cart panel** — drag to resize the cart column, persisted across sessions
 - **Self-checkout kiosk mode** for customer-facing touchscreens
 - **Customer pole display** support (screen-based and VFD serial) with discount indicators
@@ -38,9 +43,9 @@ ERPNext's built-in POS is functional but limited. POS Prime is a complete replac
 
 ---
 
-## Zero Modifications to ERPNext
+## Your Sales Data Stays in ERPNext
 
-POS Prime does **not** add custom fields, custom doctypes, or modify any existing ERPNext schema. It works entirely with ERPNext's standard doctypes:
+**You can remove POS Prime whenever you want, and keep every sale.** That is the main idea behind it. Many POS apps store sales in their own doctypes and custom fields, so leaving them is hard. POS Prime saves everything in the standard ERPNext doctypes you already use:
 
 - **POS Profile** - your existing POS configuration
 - **POS Opening Entry** - standard shift management
@@ -48,75 +53,44 @@ POS Prime does **not** add custom fields, custom doctypes, or modify any existin
 - **Item, Customer, Item Price, Bin** - reads directly from your existing data
 - **Item Tax Template, Sales Taxes and Charges** - uses your existing tax setup
 
-**Why this matters:**
-- Upgrade ERPNext freely - POS Prime will never block or break your upgrades
-- Uninstall cleanly - remove POS Prime and nothing changes in your ERPNext data
-- No data lock-in - every invoice POS Prime creates is a standard POS Invoice, visible in Desk and reports
-- Works alongside ERPNext's built-in POS - use both if you want
+**What this means for you:**
+- **No custom doctypes** - every sale is a standard POS Invoice, visible in Desk and reports
+- **Remove it any time** - your invoices, payments, customers and stock stay exactly as they are
+- **No ERPNext files changed** - there is nothing to merge when you upgrade
+- **Works alongside ERPNext's built-in POS** - use both if you want
+
+> **About the one hidden field:** POS Prime adds a single hidden field to POS Invoice, `pos_prime_request_id`. It holds **no sales data**, only a random ID that stops the same sale from being billed twice, for example when the internet is slow and Pay is pressed again. Uninstalling POS Prime removes the field, and no invoice depends on it.
 
 ---
 
 ## Screenshots
 
-### POS - Item Grid
-Browse items by category with live stock badges, search by name or barcode, and add products with a single tap.
-
-![POS Item Grid](screenshots/pos-item-grid.png)
-
-### POS - Discounted Cart
-Adjust quantities and item discounts while net total, grand total, and checkout amount stay in sync.
-
-![POS Cart](screenshots/pos-cart.png)
-
-### POS - Payment
-Complete sales with multiple payment methods, split payments, and quick cash amount shortcuts.
-
-![POS Payment](screenshots/pos-payment.png)
-
-### POS - Payment Success
-Review the completed receipt, print or email it, then start the next order.
-
-![POS Payment Success](screenshots/pos-payment-success.png)
-
-### POS - Past Orders
-Search paid and returned invoices, then review items, payments, totals, and receipt actions.
-
-![POS Orders](screenshots/pos-orders.png)
-
-### POS - Returns
-Select invoice items and quantities, choose a refund method, and submit a standard ERPNext return invoice.
-
-![POS Returns](screenshots/pos-returns.png)
-
-### POS - Customer 360
-See balances, loyalty details, and recent paid or returned invoices without leaving the POS.
-
-![Customer 360](screenshots/pos-customer-360.png)
-
-### Customer Display - Settings
-Open a browser-based customer display or connect a supported serial VFD pole display.
-
-![Customer Display](screenshots/pos-customer-display.png)
-
-### Customer Display - Welcome Screen
-Let customers enter a mobile number for customer and loyalty lookup before checkout.
-
-![Customer Display Welcome](screenshots/customer-display-welcome.png)
-
-### Customer Display - Live Cart
-Mirror company branding, customer, live cart items, discounts, and totals on a second screen.
-
-![Customer Pole Display](screenshots/customer-pole-display.png)
-
-### Close Shift Reconciliation
-Review shift invoices and expected balances before submitting the standard ERPNext POS Closing Entry.
-
-![Close Shift Reconciliation](screenshots/pos-close-shift.png)
-
-### Denomination Calculator
-Count notes and coins with a live total, then apply the reconciled cash balance to the shift.
-
-![Denomination Calculator](screenshots/denomination-calculator.png)
+<table>
+<tr>
+<td width="50%" valign="top"><img src="screenshots/pos-item-grid.png" alt="Item grid"><br><b>Item grid</b><br>Photos, live stock and prices, with categories and fuzzy search</td>
+<td width="50%" valign="top"><img src="screenshots/pos-dark-mode.png" alt="Dark mode"><br><b>Dark mode</b><br>Easy on the eyes for evening shifts</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="screenshots/pos-payment.png" alt="Payment"><br><b>Payment</b><br>Split payments, quick cash amounts and change</td>
+<td width="50%" valign="top"><img src="screenshots/pos-payment-success.png" alt="Receipt"><br><b>Receipt</b><br>Print, email, or start the next order</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="screenshots/pos-phone.png" alt="On a phone"><br><b>On a phone</b><br>The full POS, with Items and Cart one tap apart</td>
+<td width="50%" valign="top"><img src="screenshots/pos-orders.png" alt="Past orders"><br><b>Past orders</b><br>Search, reprint, email, or start a return</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="screenshots/pos-returns.png" alt="Returns"><br><b>Returns</b><br>Full or partial, with the refund worked out for you</td>
+<td width="50%" valign="top"><img src="screenshots/pos-customer-360.png" alt="Customer 360"><br><b>Customer 360</b><br>Balance, loyalty points and recent invoices</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="screenshots/customer-pole-display.png" alt="Customer display"><br><b>Customer display</b><br>The customer sees each item as you add it</td>
+<td width="50%" valign="top"><img src="screenshots/customer-display-welcome.png" alt="Customer display welcome"><br><b>Customer display welcome</b><br>Customers can enter their mobile number</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="screenshots/pos-close-shift.png" alt="Close shift"><br><b>Close shift</b><br>Expected and counted totals for each payment method</td>
+<td width="50%" valign="top"><img src="screenshots/denomination-calculator.png" alt="Cash counter"><br><b>Cash counter</b><br>Count notes and coins, and the total fills itself in</td>
+</tr>
+</table>
 
 ---
 
@@ -319,6 +293,14 @@ bench --site your-site.localhost install-app pos_prime
 After installation, open the POS at:
 - **Standalone**: `/pos-prime` — full-screen SPA with client-side routing
 - **Inside Desk**: `/app/pos-terminal` — embedded within Frappe Desk navigation
+
+### Uninstall
+
+```bash
+bench --site your-site.localhost uninstall-app pos_prime
+```
+
+Your invoices, payments, customers and stock stay in ERPNext. Bench takes a backup first.
 
 ### Kiosk Mode
 

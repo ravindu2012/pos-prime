@@ -82,7 +82,7 @@ const initials = computed(() =>
       <div class="text-sm font-medium text-gray-800 dark:text-gray-200 line-clamp-2 leading-snug min-h-[2.75em]">
         {{ item.item_name }}
       </div>
-      <div class="mt-auto pt-1">
+      <div class="mt-auto pt-1 truncate">
         <span class="text-sm font-bold text-gray-900 dark:text-gray-100">
           {{ formatCurrency(item.rate) }}
         </span>
