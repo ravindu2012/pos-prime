@@ -43,9 +43,9 @@ ERPNext's built-in POS is functional but limited. POS Prime is a complete replac
 
 ---
 
-## Works With Standard ERPNext
+## Your Sales Data Stays in ERPNext
 
-POS Prime adds **no custom doctypes** and changes no ERPNext code. It adds one hidden field to POS Invoice (`pos_prime_request_id`), which stops the same sale from being saved twice, and removes it on uninstall. Everything else is ERPNext's own doctypes:
+**You can remove POS Prime whenever you want, and keep every sale.** That is the main idea behind it. Many POS apps store sales in their own doctypes and custom fields, so leaving them is hard. POS Prime saves everything in the standard ERPNext doctypes you already use:
 
 - **POS Profile** - your existing POS configuration
 - **POS Opening Entry** - standard shift management
@@ -53,11 +53,13 @@ POS Prime adds **no custom doctypes** and changes no ERPNext code. It adds one h
 - **Item, Customer, Item Price, Bin** - reads directly from your existing data
 - **Item Tax Template, Sales Taxes and Charges** - uses your existing tax setup
 
-**Why this matters:**
-- Upgrade ERPNext as usual - there are no patched ERPNext files to merge
-- Uninstall cleanly - remove POS Prime and your invoices stay exactly as they are
-- No data lock-in - every invoice POS Prime creates is a standard POS Invoice, visible in Desk and reports
-- Works alongside ERPNext's built-in POS - use both if you want
+**What this means for you:**
+- **No custom doctypes** - every sale is a standard POS Invoice, visible in Desk and reports
+- **Remove it any time** - your invoices, payments, customers and stock stay exactly as they are
+- **No ERPNext files changed** - there is nothing to merge when you upgrade
+- **Works alongside ERPNext's built-in POS** - use both if you want
+
+> **About the one hidden field:** POS Prime adds a single hidden field to POS Invoice, `pos_prime_request_id`. It holds **no sales data**, only a random ID that stops the same sale from being billed twice, for example when the internet is slow and Pay is pressed again. Uninstalling POS Prime removes the field, and no invoice depends on it.
 
 ---
 
@@ -291,6 +293,14 @@ bench --site your-site.localhost install-app pos_prime
 After installation, open the POS at:
 - **Standalone**: `/pos-prime` — full-screen SPA with client-side routing
 - **Inside Desk**: `/app/pos-terminal` — embedded within Frappe Desk navigation
+
+### Uninstall
+
+```bash
+bench --site your-site.localhost uninstall-app pos_prime
+```
+
+Your invoices, payments, customers and stock stay in ERPNext. Bench takes a backup first.
 
 ### Kiosk Mode
 
