@@ -877,6 +877,10 @@ def configure_pos_settlement(invoice):
     if (not supplemental and not has_loyalty) or invoice.get("is_return"):
         return
 
+    # ERPNext v14 has no full-payment validation to extend.
+    if not hasattr(invoice, "validate_full_payment"):
+        return
+
     original_validate_full_payment = invoice.validate_full_payment
 
     def validate_full_payment():
