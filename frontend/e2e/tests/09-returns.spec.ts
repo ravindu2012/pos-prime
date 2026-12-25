@@ -72,4 +72,38 @@ test.describe('Returns', () => {
       }
     }
   })
+
+  test('should return part of an order from the orders page', async ({ posPage, api, testData, baseURL }) => {
+    // CI seeds Cash without the return option
+    const profile = await api.getDoc('POS Profile', testData.posProfile)
+    await api.setDocValue('POS Profile', testData.posProfile, 'payments',
+      profile.payments.map((row: any) => ({ ...row, allow_in_returns: 1 })))
+
+    const bill = await api.call('pos_prime.api.invoices.create_pos_invoice', {
+      customer: testData.customer,
+      pos_profile: testData.posProfile,
+      items: [{ item_code: testData.items.nonStock, qty: 2, rate: 50 }],
+      discount_amount: 10,
+      payments: [{ mode_of_payment: profile.payments[0].mode_of_payment, amount: 90 }],
+    })
+
+    for (const expected of ['Max: 2', 'Max: 1']) {
+      await posPage.goto(`${baseURL}/pos-prime`, { waitUntil: 'domcontentloaded' })
+      await posPage.getByRole('button', { name: 'Orders', exact: true }).click()
+      await posPage.getByPlaceholder('Search orders...').fill(bill.name)
+      await posPage.getByText(bill.name).first().click()
+      const orderActions = posPage.getByRole('button', { name: 'Print', exact: true }).locator('..')
+      await orderActions.getByRole('button', { name: 'Return', exact: true }).click()
+      const dialog = posPage.getByRole('dialog', { name: 'Process Return' })
+      await expect(dialog).toContainText(expected)
+      await dialog.locator('input[type="number"]').fill('1')
+      await expect(dialog.getByText('Refund to Customer').locator('..')).toContainText('45')
+      await dialog.getByRole('button', { name: 'Process Return' }).click()
+      await expect(dialog).toBeHidden()
+    }
+
+    const returns = await api.getList(
+      'POS Invoice', { return_against: bill.name, docstatus: 1 }, ['grand_total'], 5)
+    expect(returns.map((row: any) => row.grand_total)).toEqual([-45, -45])
+  })
 })
