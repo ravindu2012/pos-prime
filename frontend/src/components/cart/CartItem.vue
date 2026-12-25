@@ -26,7 +26,7 @@ const { formatCurrency } = useCurrency()
     <div
       role="listitem"
       @click="emit('select', index)"
-      class="group flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer transition-all duration-150"
+      class="cart-row group flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer transition-all duration-150"
       :class="[
         item.is_free_item
           ? 'bg-green-50 dark:bg-green-900/10'
@@ -36,7 +36,7 @@ const { formatCurrency } = useCurrency()
       ]"
     >
       <!-- Item image thumbnail (ERPNext-style) -->
-      <div v-if="item.image" class="w-8 h-8 rounded-md flex items-center justify-center shrink-0 overflow-hidden bg-gray-100 dark:bg-gray-800">
+      <div v-if="item.image" class="cart-row-image w-8 h-8 rounded-md flex items-center justify-center shrink-0 overflow-hidden bg-gray-100 dark:bg-gray-800">
         <img
           :src="item.image"
           :alt="item.item_name"
@@ -45,7 +45,7 @@ const { formatCurrency } = useCurrency()
       </div>
 
       <!-- Item name & description -->
-      <div class="flex-1 min-w-0">
+      <div class="cart-row-name flex-1 min-w-0">
         <div class="flex items-center gap-1.5">
           <span class="text-sm font-medium text-gray-800 dark:text-gray-200 line-clamp-2 break-words leading-tight">
             {{ item.item_name }}
@@ -119,7 +119,7 @@ const { formatCurrency } = useCurrency()
       </div>
 
       <!-- Amount -->
-      <div class="w-[72px] text-right shrink-0">
+      <div class="cart-row-amount min-w-[80px] text-right shrink-0 whitespace-nowrap">
         <span class="text-sm font-bold" :class="item.is_free_item ? 'text-green-600 dark:text-green-400' : 'text-gray-900 dark:text-gray-100'">
           {{ formatCurrency(item.is_free_item ? 0 : item.amount) }}
         </span>
@@ -142,3 +142,24 @@ const { formatCurrency } = useCurrency()
     <div class="mx-3 border-b border-gray-100 dark:border-gray-800" />
   </div>
 </template>
+
+<style scoped>
+/* The cart panel can be resized, so rows adapt to the panel, not the screen. */
+@container cart (max-width: 400px) {
+  .cart-row-image {
+    display: none !important;
+  }
+}
+@container cart (max-width: 360px) {
+  .cart-row {
+    flex-wrap: wrap;
+    row-gap: 0 !important;
+  }
+  .cart-row-name {
+    flex-basis: 100% !important;
+  }
+  .cart-row-amount {
+    margin-left: auto;
+  }
+}
+</style>

@@ -154,7 +154,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div class="flex flex-col h-full bg-white dark:bg-gray-900">
+  <div class="cart-panel flex flex-col h-full bg-white dark:bg-gray-900">
     <!-- Customer section (ERPNext-style: separate area at top) -->
     <div class="px-3 py-2 border-b border-gray-100 dark:border-gray-800">
       <CustomerSelector @open-detail="showCustomerDetail = true" />
@@ -169,10 +169,10 @@ const emit = defineEmits<{
     <!-- Cart label + column headers (ERPNext-style) -->
     <div class="px-3 pt-2 pb-1.5">
       <div class="text-sm font-bold text-gray-900 dark:text-gray-100 mb-1.5">{{ __('Cart') }}</div>
-      <div v-if="cartStore.items.length > 0" class="flex items-center gap-2 px-1 text-xs font-medium text-gray-400 dark:text-gray-500">
+      <div v-if="cartStore.items.length > 0" class="cart-head flex items-center gap-2 px-1 text-xs font-medium text-gray-400 dark:text-gray-500">
         <span class="flex-1">{{ __('Item') }}</span>
         <span class="w-[104px] text-center">{{ __('Qty') }}</span>
-        <span class="w-[72px] text-right">{{ __('Amount') }}</span>
+        <span class="min-w-[80px] text-right">{{ __('Amount') }}</span>
         <span class="w-8" />
       </div>
     </div>
@@ -305,6 +305,15 @@ const emit = defineEmits<{
 </template>
 
 <style scoped>
+.cart-panel {
+  container: cart / inline-size;
+}
+@container cart (max-width: 360px) {
+  .cart-head {
+    display: none !important;
+  }
+}
+
 .cart-item-enter-active {
   transition: all 0.25s ease-out;
 }

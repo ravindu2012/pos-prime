@@ -234,7 +234,8 @@ export class POSPage {
     type: 'percentage' | 'amount',
     value: number
   ) {
-    await this.page.locator('[role="listitem"]').nth(itemIndex).click()
+    // Tap the item name: the middle of the row can be a quantity button.
+    await this.page.locator('[role="listitem"]').nth(itemIndex).locator('.cart-row-name').click()
     const mode = type === 'percentage' ? 'Disc%' : 'Disc$'
     await this.page.getByRole('button', { name: mode, exact: true }).click()
 
