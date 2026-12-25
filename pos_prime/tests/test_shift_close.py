@@ -3,6 +3,7 @@
 
 from unittest.mock import patch
 
+import erpnext
 import frappe
 
 from pos_prime.api.orders import create_return_invoice, submit_return_invoice
@@ -18,9 +19,11 @@ class TestShiftClose(CounterTestCase):
 		self.opening = self.open_shift()
 
 	def close(self, cash=0):
-		return close_shift(
-			self.opening["name"], [{"mode_of_payment": "Cash", "closing_amount": cash}]
-		)
+		# ERPNext v14 and v15 commit inside the merge, which would keep the test records.
+		with patch.object(frappe.db, "commit"):
+			return close_shift(
+				self.opening["name"], [{"mode_of_payment": "Cash", "closing_amount": cash}]
+			)
 
 	def assert_closed(self, *bills):
 		self.assertEqual(
@@ -92,6 +95,8 @@ class TestShiftClose(CounterTestCase):
 		self.assert_closed(bill)
 
 	def test_unpaid_bill_and_its_return_close(self):
+		if erpnext.__version__.startswith("14."):
+			self.skipTest("ERPNext v14 cannot refund less than the returned value")
 		self.update_profile(allow_partial_payment=1)
 		bill = self.sell(paid=0)
 		draft = create_return_invoice(bill["name"])
