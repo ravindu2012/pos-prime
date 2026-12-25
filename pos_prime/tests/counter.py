@@ -63,6 +63,19 @@ def ensure_company():
 	)[0]
 
 
+def ensure_price_list(currency):
+	if not frappe.db.exists("Price List", "Standard Selling"):
+		insert(
+			{
+				"doctype": "Price List",
+				"price_list_name": "Standard Selling",
+				"currency": currency,
+				"selling": 1,
+				"enabled": 1,
+			}
+		)
+
+
 def ensure_item(item_code, rate, **values):
 	if not frappe.db.exists("Item", item_code):
 		insert(
@@ -99,6 +112,7 @@ class CounterTestCase(IntegrationTestCase):
 		set_invoice_type("POS Invoice")
 		# Shifts left open by other suites would block a new one.
 		frappe.db.set_value("POS Opening Entry", {"status": "Open"}, "status", "Cancelled")
+		ensure_price_list(self.company.default_currency)
 		ensure_item(ITEM, 100)
 		if not frappe.db.exists("Customer", CUSTOMER):
 			insert(
